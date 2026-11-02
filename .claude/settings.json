@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node .project-knm/tools/knm-api.js:*)",
+      "Read",
+      "Edit(/docs/**)",
+      "Edit(/.project-knm/**)",
+      "Edit(/.knm/**)"
+    ]
+  }
+}
