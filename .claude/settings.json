@@ -1,11 +1,19 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node .project-knm/tools/knm-api.js:*)",
       "Read",
       "Edit(/docs/**)",
       "Edit(/.project-knm/**)",
-      "Edit(/.knm/**)"
+      "Edit(/.knm/**)",
+      "Bash(git status:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git checkout:*)",
+      "Bash(git clean:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
     ]
   }
 }

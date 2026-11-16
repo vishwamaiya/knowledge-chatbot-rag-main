@@ -1,4 +1,4 @@
 {
-  "projectId": "",
+  "projectId": "knowledge-chatbot",
   "apiBaseUrl": "https://asia-south1-ojasa-mirai-llp.cloudfunctions.net/api"
 }
