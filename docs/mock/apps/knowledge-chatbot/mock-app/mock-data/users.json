@@ -1,0 +1,12 @@
+{
+  "admin": {
+    "name": "Asha Rao",
+    "roleLabel": "Company admin",
+    "side": "admin"
+  },
+  "visitor": {
+    "name": "Visitor",
+    "roleLabel": "Visitor",
+    "side": "widget"
+  }
+}

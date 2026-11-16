@@ -1,0 +1,9 @@
+[
+  { "code": "S01", "name": "Create deployment", "section": "Admin", "type": "form", "mode": "create", "buttons": ["Cancel", "Create"], "fields": ["Persona name", "Persona system prompt", "Max history turns", "Rate limit per minute"] },
+  { "code": "S02", "name": "Deployment created", "section": "Admin", "type": "detail", "mode": "view", "buttons": ["Copy", "Upload documents"], "fields": ["Persona", "Embed key", "Knowledge base"] },
+  { "code": "S03", "name": "Upload documents", "section": "Admin", "type": "form", "mode": "create", "buttons": ["Choose files", "Upload"], "fields": ["File", "Size", "Version", "Result"] },
+  { "code": "S04", "name": "Embed widget", "section": "Admin", "type": "detail", "mode": "view", "buttons": ["Copy embed code"], "fields": ["Embed key"] },
+  { "code": "S05", "name": "Widget opening prompt", "section": "Visitor", "type": "chat", "mode": "create", "buttons": ["Send"], "fields": ["Message"] },
+  { "code": "S06", "name": "Chat answer with sources", "section": "Visitor", "type": "chat", "mode": "view", "buttons": ["Thumbs up", "Thumbs down"], "fields": ["Answer", "Source"] },
+  { "code": "S07", "name": "Widget I don't know answer", "section": "Visitor", "type": "chat", "mode": "view", "buttons": [], "fields": ["Answer"] }
+]

@@ -1,0 +1,70 @@
+{
+  "id": "setup-and-chat",
+  "title": "Create a deployment and chat with it",
+  "startStep": "create-form",
+  "completionMessage": "A company created a deployment, uploaded documents, and embedded the widget. A visitor got a cited answer, rated it, and got an I-don't-know reply for an unsupported question.",
+  "steps": {
+    "create-form": {
+      "user": "admin",
+      "screen": "S01",
+      "proposedAction": "Click Create",
+      "actions": { "create": { "performedText": "created the {deployment.personaName} deployment", "nextStep": "created" } }
+    },
+    "created": {
+      "user": "admin",
+      "screen": "S02",
+      "proposedAction": "Click Upload documents",
+      "infoPanel": [{ "key": "deployment.embedKey", "label": "Embed key" }],
+      "actions": { "go-upload": { "performedText": "went to upload documents", "nextStep": "upload" } }
+    },
+    "upload": {
+      "user": "admin",
+      "screen": "S03",
+      "proposedAction": "Click Upload",
+      "infoPanel": [{ "key": "kb.count", "label": "Documents indexed" }],
+      "actions": { "upload": { "performedText": "uploaded the documents", "nextStep": "embed" } }
+    },
+    "embed": {
+      "user": "admin",
+      "screen": "S04",
+      "proposedAction": "Open the widget as a visitor",
+      "actions": { "open-widget": { "performedText": "embedded the widget with the embed key", "nextStep": "widget-open" } }
+    },
+    "widget-open": {
+      "user": "visitor",
+      "screen": "S05",
+      "proposedAction": "Send your name and question",
+      "actions": { "send": { "performedText": "sent a name and a question", "nextStep": "answer" } }
+    },
+    "answer": {
+      "user": "visitor",
+      "screen": "S06",
+      "proposedAction": "Click thumbs up",
+      "infoPanel": [{ "key": "chat.source", "label": "Cited source" }],
+      "actions": { "thumbs-up": { "performedText": "rated the answer up", "nextStep": "save-feedback" } }
+    },
+    "save-feedback": {
+      "user": "visitor",
+      "screen": "S06",
+      "proposedAction": "Continue",
+      "performedText": "feedback was saved on the message",
+      "stateChange": { "chat.feedback": { "set": "up" } },
+      "nextStep": "rated"
+    },
+    "rated": {
+      "user": "visitor",
+      "screen": "S06",
+      "proposedAction": "Ask a question the documents do not cover",
+      "infoPanel": [{ "key": "chat.feedback", "label": "Feedback saved" }],
+      "actions": { "ask-unsupported": { "performedText": "asked a question outside the documents", "nextStep": "unknown" } }
+    },
+    "unknown": {
+      "user": "visitor",
+      "screen": "S07",
+      "proposedAction": "Finish the tour",
+      "notDefined": "Whether the I-don't-know answer can be rated is not defined in the spec.",
+      "performedText": "got an I-don't-know answer",
+      "nextStep": null
+    }
+  }
+}

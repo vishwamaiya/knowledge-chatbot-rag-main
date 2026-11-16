@@ -1,0 +1,29 @@
+{
+  "_sample": "Sample data only. Names, ids, keys and documents are invented.",
+  "company": { "name": "Acme" },
+  "deployment": {
+    "personaName": "Aria",
+    "prompt": "You are Aria, a friendly support assistant for Acme. Answer only from the documents.",
+    "maxHistory": 10,
+    "rateLimit": 10,
+    "embedKey": "emb_7f3a9c21"
+  },
+  "kb": {
+    "count": 3,
+    "files": [
+      { "name": "returns-policy.md", "size": "4 KB", "version": 1, "result": "Indexed" },
+      { "name": "shipping-faq.txt", "size": "7 KB", "version": 1, "result": "Indexed" },
+      { "name": "warranty.md", "size": "3 KB", "version": 1, "result": "Indexed" }
+    ],
+    "rejected": { "name": "price-list.pdf", "size": "2 KB", "reason": "Only .txt and .md files are accepted." }
+  },
+  "chat": {
+    "visitorName": "Priya",
+    "question": "How many days do I have to return an item?",
+    "answer": "You can send most items back within 30 days of delivery, as long as they are unused. Refunds go to the original payment method once the item is checked.",
+    "source": "returns-policy.md",
+    "unsupportedQuestion": "What is the CEO's salary?",
+    "unknownAnswer": "I couldn't find that in our documents.",
+    "feedback": "none"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "admin": {
+    "label": "Company admin",
+    "color": "#2563eb"
+  },
+  "visitor": {
+    "label": "Visitor",
+    "color": "#16a34a"
+  }
+}

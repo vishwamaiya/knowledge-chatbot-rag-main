@@ -1,0 +1,9 @@
+{
+  "apps": [
+    {
+      "name": "knowledge-chatbot",
+      "title": "Knowledge Chatbot",
+      "platform": "desktop"
+    }
+  ]
+}

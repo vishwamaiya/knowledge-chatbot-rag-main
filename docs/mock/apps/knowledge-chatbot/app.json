@@ -1,0 +1,14 @@
+{
+  "name": "knowledge-chatbot",
+  "title": "Knowledge Chatbot",
+  "spec": "docs/project/context.md",
+  "walkthroughs": [
+    {
+      "id": "setup-and-chat",
+      "title": "Create a deployment and chat with it",
+      "description": "A company creates a deployment, uploads documents and embeds the widget; a visitor asks a question, sees the source, gives feedback and gets an I-don't-know reply.",
+      "sequenceFile": "sequences/setup-and-chat.json",
+      "seedData": "mock-app/mock-data/seeds/setup-and-chat.json"
+    }
+  ]
+}
