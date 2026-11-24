@@ -1,0 +1,7 @@
+{
+  "name": "knowledge-chatbot",
+  "private": true,
+  "scripts": {
+    "db:push": "cd apps/api && .venv\\Scripts\\python.exe -m scripts.db_push"
+  }
+}

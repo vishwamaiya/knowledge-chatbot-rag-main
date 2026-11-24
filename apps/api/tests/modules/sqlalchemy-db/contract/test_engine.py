@@ -12,9 +12,8 @@ def test_normalizes_file_sqlite_and_memory_urls():
     assert normalize_url(":memory:") == "sqlite+aiosqlite:///:memory:"
 
 
-def test_turso_is_refused_with_a_clear_message():
-    with pytest.raises(ValueError, match="Turso"):
-        normalize_url("libsql://my-db.turso.io")
+def test_turso_urls_are_passed_through():
+    assert normalize_url("libsql://my-db.turso.io") == "libsql://my-db.turso.io"
 
 
 def test_unknown_schemes_are_refused_without_echoing_the_whole_url():
@@ -26,7 +25,8 @@ def test_unknown_schemes_are_refused_without_echoing_the_whole_url():
         assert "secret-password" not in str(err)
 
 
-def test_database_url_comes_from_the_environment(monkeypatch):
+def test_database_url_comes_from_the_environment(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # no .env here
     monkeypatch.delenv("DATABASE_URL", raising=False)
     assert database_url() == DEFAULT_DATABASE_URL
     monkeypatch.setenv("DATABASE_URL", "file:./other.db")

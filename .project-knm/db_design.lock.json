@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "tables": {
+    "companies": {
+      "hash": "dc26ba9072eb873e",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "non-empty"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "deleted_at",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        }
+      ]
+    },
+    "deployments": {
+      "hash": "f401def222fc1df0",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "company_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [],
+          "fk": {
+            "table": "companies",
+            "column": "id"
+          }
+        },
+        {
+          "name": "persona_name",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "non-empty"
+          ]
+        },
+        {
+          "name": "persona_system_prompt",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "non-empty"
+          ]
+        },
+        {
+          "name": "embed_key",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": true,
+          "index": true,
+          "unmapped": [
+            "generated, never client input"
+          ]
+        },
+        {
+          "name": "max_history_turns",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": "10",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            ">= 1"
+          ]
+        },
+        {
+          "name": "rate_limit_per_minute",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": "10",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            ">= 1"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "deleted_at",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        }
+      ]
+    },
+    "documents": {
+      "hash": "1bcb6fc5e77ebaf9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "deployment_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [
+            "UQ (id, deployment_id)"
+          ],
+          "fk": {
+            "table": "deployments",
+            "column": "id"
+          }
+        },
+        {
+          "name": "filename",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "type",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "CHECK in ('txt','md')"
+          ]
+        },
+        {
+          "name": "raw_text",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "CHECK byte length <= 10240"
+          ]
+        },
+        {
+          "name": "uploaded_at",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": "1",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            ">= 1"
+          ]
+        },
+        {
+          "name": "deleted_at",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        }
+      ]
+    },
+    "chunks": {
+      "hash": "5fa1f9afa6ff94c6",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "deployment_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [],
+          "fk": {
+            "table": "deployments",
+            "column": "id"
+          },
+          "onDelete": "cascade"
+        },
+        {
+          "name": "document_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [
+            "see above"
+          ],
+          "fk": {
+            "table": "documents",
+            "column": "id"
+          }
+        },
+        {
+          "name": "document_version",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            ">= 1"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "embedding_vector",
+          "type": "BLOB",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        }
+      ]
+    },
+    "chat_sessions": {
+      "hash": "ea1090af2bbe005b",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "deployment_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [],
+          "fk": {
+            "table": "deployments",
+            "column": "id"
+          }
+        },
+        {
+          "name": "visitor_name",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "started_at",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "ended_at",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            ">= started_at"
+          ]
+        }
+      ]
+    },
+    "messages": {
+      "hash": "d96cd5c77631512c",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [],
+          "fk": {
+            "table": "chat_sessions",
+            "column": "id"
+          }
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "CHECK in ('user','assistant')"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "cost",
+          "type": "REAL",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            ">= 0",
+            "assistant only"
+          ]
+        },
+        {
+          "name": "feedback",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "NULL",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "CHECK in ('up','down') or NULL",
+            "assistant only"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        }
+      ]
+    },
+    "message_sources": {
+      "hash": "a5ff1ea8831cfc90",
+      "columns": [
+        {
+          "name": "message_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": [
+            "assistant messages only (app-enforced)"
+          ],
+          "fk": {
+            "table": "messages",
+            "column": "id"
+          }
+        },
+        {
+          "name": "document_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": true,
+          "unmapped": [],
+          "fk": {
+            "table": "documents",
+            "column": "id"
+          }
+        }
+      ]
+    }
+  },
+  "migrations": [
+    "apps/api/migrations/0001_db_design.sql"
+  ]
+}

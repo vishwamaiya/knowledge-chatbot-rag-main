@@ -1,0 +1,8 @@
+table,pk,important_fields,description,feedback,status
+companies,id,"name, deleted_at",Owner of deployments. Not in the sources' data model; minimal fields only,Confirm what a company needs (login/contact fields undefined),New
+deployments,id,"company_id, persona_name, persona_system_prompt, embed_key, max_history_turns, rate_limit_per_minute",One persona and one knowledge base per company/site; REQ-022,,New
+documents,id,"deployment_id, filename, type, raw_text, uploaded_at, version",.txt/.md only; max 100 per deployment and 10 KB each,,New
+chunks,id,"deployment_id, document_id, document_version, text, embedding_vector",Created at upload; deployment_id repeated so retrieval filters in the query itself; old chunks hard-deleted on re-upload,,New
+chat_sessions,id,"deployment_id, visitor_name, started_at, ended_at",One visit; no cross-visit identity,,New
+messages,id,"session_id, role, text, cost, feedback, created_at",Full log kept; cost and feedback apply to assistant messages,,New
+message_sources,"message_id, document_id","message_id, document_id",Sources cited by an assistant message (normalizes source_document_ids[]),,New
