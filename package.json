@@ -2,6 +2,11 @@
   "name": "knowledge-chatbot",
   "private": true,
   "scripts": {
-    "db:push": "cd apps/api && .venv\\Scripts\\python.exe -m scripts.db_push"
+    "db:push": "cd apps/api && .venv\\Scripts\\python.exe -m scripts.db_push",
+    "build:web": "cd apps/web && npx --no-install vite build",
+    "deploy": "npm run build:web && firebase deploy",
+    "deploy:hosting": "npm run build:web && firebase deploy --only hosting",
+    "deploy:functions": "firebase deploy --only functions",
+    "deploy:preview": "npm run build:web && firebase hosting:channel:deploy preview"
   }
 }

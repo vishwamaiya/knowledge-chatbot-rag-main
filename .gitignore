@@ -12,3 +12,7 @@ dist
 coverage
 *.db
 .coverage
+
+# Firebase CLI cache and logs
+.firebase/
+firebase-debug*.log
