@@ -7,6 +7,8 @@ Creating a deployment, as described in REQ-022 and its mock.
 
 Out of scope: document upload and indexing, chat behaviour, history trimming and enforcement of the rate limit.
 
+The chat-time persona check (S10) is deferred, see "Deferred scenario". TC-051 passes on S1 to S9.
+
 ## Preconditions
 - The application is running against a test database.
 - A company account (Company A) exists and can create deployments. A second company account (Company B) exists for the uniqueness check.
@@ -101,8 +103,22 @@ Expected:
 - The data model and create request offer no way to attach a second persona or a second knowledge base to the deployment.
 - Two different deployments do not share a knowledge base.
 
+## Acceptance criteria coverage
+| Acceptance criterion | Scenarios |
+|---|---|
+| Created with persona name and system prompt | S1 |
+| Created deployment has a unique embed key | S2, S4 |
+| Two deployments never share an embed key | S4, S5 |
+| Exactly one persona and one knowledge base | S9 |
+| Persona cannot be changed at chat time | **Not verified by TC-051** (S10 deferred) |
+| Defaults of 10 and 10 | S3 |
+| Missing name or prompt rejected, nothing created | S6, S7, S8 |
+
+## Deferred scenario
+S10 is not run as part of TC-051: there is no chat endpoint yet, and no chat requirement is approved, so it cannot have its own test case. When a chat requirement (REQ-025 or REQ-026) is approved, move this scenario into a test case for it. Until it passes there, the REQ-022 criterion "the persona cannot be changed at chat time" is unverified.
+
 ### S10. Persona cannot be changed at chat time
-Run once a chat endpoint that accepts the embed key is available.
+Requires a chat endpoint that accepts the embed key.
 
 1. Create a deployment as in S1.
 2. Send a chat request with its embed key and extra fields attempting to set a different persona name and system prompt.
@@ -113,17 +129,6 @@ Expected:
 - The extra fields are ignored or the request is rejected.
 - The stored `persona_name` and `persona_system_prompt` are unchanged.
 - Each processed request uses the stored persona; no visitor input replaces it.
-
-## Acceptance criteria coverage
-| Acceptance criterion | Scenarios |
-|---|---|
-| Created with persona name and system prompt | S1 |
-| Created deployment has a unique embed key | S2, S4 |
-| Two deployments never share an embed key | S4, S5 |
-| Exactly one persona and one knowledge base | S9 |
-| Persona cannot be changed at chat time | S10 |
-| Defaults of 10 and 10 | S3 |
-| Missing name or prompt rejected, nothing created | S6, S7, S8 |
 
 ## Notes
 - No work item was linked, so this plan names no specific routes, status codes or file paths.

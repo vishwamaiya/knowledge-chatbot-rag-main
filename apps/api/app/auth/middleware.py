@@ -9,9 +9,10 @@ from collections.abc import Awaitable, Callable
 
 import jwt
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
-from app.auth.jwt import AuthClaims, AuthConfigError, verify_token
+from app.auth.firebase import AuthClaims, AuthConfigError, verify_token
 
 _BEARER_PREFIX = re.compile(r"^bearer\b", re.IGNORECASE)
 _BEARER = re.compile(r"^Bearer\s+(\S+)$", re.IGNORECASE)
@@ -32,7 +33,8 @@ async def _authenticate(request: Request, call_next: Callable[[Request], Awaitab
         try:
             if not token:
                 raise jwt.InvalidTokenError("malformed bearer header")
-            request.state.auth = verify_token(token)
+            # off the event loop: fetching Google's keys is a blocking request
+            request.state.auth = await run_in_threadpool(verify_token, token)
         except AuthConfigError:
             return JSONResponse({"error": "auth-misconfigured"}, status_code=500)
         except jwt.PyJWTError:
