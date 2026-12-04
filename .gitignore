@@ -12,6 +12,7 @@ dist
 coverage
 *.db
 .coverage
+.vite/
 
 # Firebase CLI cache and logs
 .firebase/
