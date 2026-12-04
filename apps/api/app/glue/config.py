@@ -6,6 +6,6 @@ config: list[dict[str, object]] = [
     {"key": "PORT", "default": "8000"},  # knm:module fastapi
     {"key": "DATABASE_URL", "default": "file:./data/app.db"},  # knm:module sqlalchemy-db
     {"key": "CACHE_TTL_SECONDS", "default": "30"},  # knm:module memory-cache
-    {"key": "JWT_SECRET", "default": ""},  # knm:module jwt-auth
+    {"key": "FIREBASE_PROJECT_ID", "default": ""},
     # knm:entries-end
 ]

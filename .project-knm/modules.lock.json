@@ -184,7 +184,7 @@
         {
           "path": "apps/web/jest.config.js",
           "templateHash": "d4c06ff6a8f6c05f59cebb940ab515214299fd4dea6a64f21136e7e9e14f4a16",
-          "adaptedHash": "d4c06ff6a8f6c05f59cebb940ab515214299fd4dea6a64f21136e7e9e14f4a16"
+          "adaptedHash": "618d7331f94dad62d8aa06c985b2dcd1ca5cf8c79952dedaef9c1b4df3bef83f"
         },
         {
           "path": "apps/web/src/testing/setup.ts",
@@ -231,7 +231,7 @@
         {
           "path": "apps/web/src/api/schema.d.ts",
           "templateHash": "1dc698f399a5c1cfd36b59eff17273e0dcab4e1af3bbd844b95d6191acce1999",
-          "adaptedHash": "1dc698f399a5c1cfd36b59eff17273e0dcab4e1af3bbd844b95d6191acce1999"
+          "adaptedHash": "93b7092f123c194c5630ffa5dcf17f7a204670f012a69eea2f3de2399700a3e7"
         },
         {
           "path": "apps/web/src/api/client.ts",
@@ -522,50 +522,6 @@
         "CACHE_TTL_SECONDS": "30"
       },
       "adaptedAt": "2026-11-16T13:40:19.950Z"
-    },
-    {
-      "app": "api",
-      "type": "auth",
-      "id": "jwt-auth",
-      "version": "1.1.0",
-      "variant": "py-3.12",
-      "adaptedFrom": null,
-      "injectedFiles": [
-        {
-          "path": "apps/api/app/auth/__init__.py",
-          "templateHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "adaptedHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        },
-        {
-          "path": "apps/api/app/auth/jwt.py",
-          "templateHash": "523d167fc30170fabb7587cbef786f4d439509a590c874f40ebb920bd947f7c2",
-          "adaptedHash": "523d167fc30170fabb7587cbef786f4d439509a590c874f40ebb920bd947f7c2"
-        },
-        {
-          "path": "apps/api/app/auth/middleware.py",
-          "templateHash": "abb6aed58204d7890fc6103865395b098c9c2d25e7014e271123be9c2c6b6177",
-          "adaptedHash": "abb6aed58204d7890fc6103865395b098c9c2d25e7014e271123be9c2c6b6177"
-        },
-        {
-          "path": "apps/api/tests/modules/jwt-auth/contract/test_jwt.py",
-          "templateHash": "299e93daa1abf2e7a994eb0435b837d7d5cc057291f64e1af2cd38fe9603f453",
-          "adaptedHash": "299e93daa1abf2e7a994eb0435b837d7d5cc057291f64e1af2cd38fe9603f453"
-        },
-        {
-          "path": "apps/api/tests/modules/jwt-auth/contract/test_middleware.py",
-          "templateHash": "295545302eddda6f2cc556945360f99dec814c6c3a71756399736e850db0326f",
-          "adaptedHash": "295545302eddda6f2cc556945360f99dec814c6c3a71756399736e850db0326f"
-        },
-        {
-          "path": "apps/api/tests/modules/jwt-auth/fit/test_wiring.py",
-          "templateHash": "b2a0a4f1f820353ea6a6c90e755594e73cb7449757799258e0c504fb9ce033b9",
-          "adaptedHash": "b2a0a4f1f820353ea6a6c90e755594e73cb7449757799258e0c504fb9ce033b9"
-        }
-      ],
-      "answers": {
-        "JWT_SECRET": "<secret: set in env>"
-      },
-      "adaptedAt": "2026-11-16T13:40:31.506Z"
     }
   ]
 }
