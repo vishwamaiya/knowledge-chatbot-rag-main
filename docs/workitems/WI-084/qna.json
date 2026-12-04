@@ -1,0 +1,38 @@
+{
+  "entity_type": "workItem",
+  "entity_id": "WI-084",
+  "assigned_to": "8I5g2LKf6Dg3lf7F8yuWUbfS0vC2",
+  "status": "pending",
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "text": "How should the API identify the company that is creating a deployment?",
+      "options": [
+        "Bearer token checked by the installed jwt-auth module (company = tenantId claim); tokens are issued outside this work item",
+        "Firebase Authentication admin login: add Firebase token verification in the API and sign-in in the web app as part of this work item",
+        "No sign-in for now: every deployment belongs to one pre-seeded default company"
+      ],
+      "reason": "REQ-022 says the deployment is owned by the company, but not how the company is identified. The technology stack document names Firebase Authentication for admin login, while the installed API module verifies only HS256 tokens issued elsewhere, which does not accept Firebase tokens.",
+      "required": true,
+      "answer": null,
+      "answered_by": null,
+      "answered_at": null
+    },
+    {
+      "id": "q2",
+      "type": "single_choice",
+      "text": "How does the company record (companies table) come to exist before its first deployment?",
+      "options": [
+        "Created automatically on the company's first deployment",
+        "Seeded or added manually by an operator; creating a deployment for an unknown company is rejected",
+        "Created by a separate sign-up requirement that must be delivered first"
+      ],
+      "reason": "Every deployment needs a company_id that references an existing companies row, and no step in REQ-022 creates a company.",
+      "required": true,
+      "answer": null,
+      "answered_by": null,
+      "answered_at": null
+    }
+  ]
+}
