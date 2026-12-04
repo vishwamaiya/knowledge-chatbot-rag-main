@@ -2,6 +2,8 @@
   "name": "knowledge-chatbot",
   "private": true,
   "scripts": {
+    "dev": "cd apps/web && npx --no-install vite",
+    "dev:all": "node scripts/dev.cjs",
     "db:push": "cd apps/api && .venv\\Scripts\\python.exe -m scripts.db_push",
     "build:web": "cd apps/web && npx --no-install vite build",
     "deploy": "npm run build:web && firebase deploy",
