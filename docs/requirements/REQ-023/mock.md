@@ -24,13 +24,16 @@ Message wording is illustrative; the requirement is that each rejection is clear
 +------------------------------------------------------------+
 
 Deployment already holds 100 documents:
-  notes.txt  ->  Rejected: limit of 100 documents reached
+  notes.txt (new name)  ->  Rejected: limit of 100 documents reached
+  faq.md (name exists)  ->  Re-upload of faq.md (REQ-024)
 ```
 
 Flow per file:
 
 ```
-file -> type .txt/.md? --no--> reject (type)
+file -> name already in this deployment? --yes--> re-upload (REQ-024)
+          | no
+        type .txt/.md? --no--> reject (type)
           | yes
         size <= 10 KB? --no--> reject (size)
           | yes
