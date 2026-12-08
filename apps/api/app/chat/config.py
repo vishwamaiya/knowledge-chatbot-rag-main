@@ -3,6 +3,9 @@
 MIN_RELEVANCE_SCORE = 0.30  # below this best cosine similarity the bot says it does not know
 TOP_CHUNKS = 4
 MAX_QUESTION_CHARS = 2_000
+MAX_NAME_CHARS = 100
+OPENING_MESSAGE = "I am {persona_name}, please tell me your name, also please state your query."
+NAME_ONLY_REPLY = "Nice to meet you, {name}. What would you like to ask?"
 FALLBACK_ANSWER = "I couldn't find that in our documents."
 
 # US dollars per million tokens (OpenAI list prices; check them when a model changes)

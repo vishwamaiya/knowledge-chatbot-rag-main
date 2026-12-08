@@ -184,6 +184,10 @@ export interface components {
         };
         /** SessionOut */
         SessionOut: {
+            /** Opening Message */
+            opening_message: string;
+            /** Persona Name */
+            persona_name: string;
             /** Session Id */
             session_id: string;
         };

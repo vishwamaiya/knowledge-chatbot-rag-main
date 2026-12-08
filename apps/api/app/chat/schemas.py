@@ -11,6 +11,8 @@ class SessionIn(BaseModel):
 
 class SessionOut(BaseModel):
     session_id: str
+    persona_name: str
+    opening_message: str
 
 
 class MessageIn(BaseModel):

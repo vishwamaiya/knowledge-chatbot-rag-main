@@ -1,0 +1,76 @@
+import { waitFor } from '@testing-library/react';
+import { mountWidget, SEND_FAILED, START_FAILED, UNAVAILABLE } from '../../src/widget/widget';
+
+const OPENING = 'I am Aria, please tell me your name, also please state your query.';
+const reply = (status: number, body: object = {}) => ({ ok: status < 300, status, json: async () => body }) as Response;
+const session = (id: string) => reply(201, { session_id: id, persona_name: 'Aria', opening_message: OPENING });
+
+function setup(...responses: Response[]) {
+  const fetchImpl = jest.fn();
+  responses.forEach((r) => fetchImpl.mockResolvedValueOnce(r));
+  const root = mountWidget({ embedKey: 'key-1', apiBase: 'https://host/api', fetchImpl }).shadowRoot!;
+  const get = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T & HTMLElement>(selector)!;
+  const bubbles = () => [...root.querySelectorAll('.log p')].map((p) => p.textContent);
+  const input = () => get<HTMLInputElement>('input');
+  const open = () => get('.launcher').click();
+  const send = (text: string) => { input().value = text; get('button[type=submit]').click(); };
+  return { fetchImpl, root, get, bubbles, input, open, send };
+}
+
+afterEach(() => { document.body.innerHTML = ''; });
+
+it('shows only a button until opened, then starts a session and shows the persona and opening prompt', async () => {
+  const w = setup(session('s1'));
+  expect(w.get('.launcher')).not.toBeNull();
+  expect(w.fetchImpl).not.toHaveBeenCalled();
+  w.open();
+  await waitFor(() => expect(w.bubbles()).toEqual([OPENING]));
+  expect(w.get('h2').textContent).toBe('Aria');
+  expect(w.input().disabled).toBe(false);
+  const [url, init] = w.fetchImpl.mock.calls[0];
+  expect(url).toBe('https://host/api/chat/sessions');
+  expect(JSON.parse(init.body)).toEqual({ embed_key: 'key-1' });
+});
+
+it('shows messages as text, and reopening starts a new empty session', async () => {
+  const w = setup(session('s1'), reply(200, { answer: '<b>May</b>' }), session('s2'));
+  w.open();
+  await waitFor(() => expect(w.input().disabled).toBe(false));
+  w.send('<img src=x>');
+  await waitFor(() => expect(w.bubbles()).toEqual([OPENING, '<img src=x>', '<b>May</b>']));
+  expect(w.root.querySelector('img, b')).toBeNull();
+  expect(w.fetchImpl.mock.calls[1][0]).toBe('https://host/api/chat/sessions/s1/messages');
+  w.get('.close').click();
+  expect(w.root.querySelector('.panel')).toBeNull();
+  w.open();
+  await waitFor(() => expect(w.bubbles()).toEqual([OPENING]));
+  expect(w.fetchImpl).toHaveBeenCalledTimes(3);
+});
+
+it('says chat is unavailable for an unknown key and keeps input disabled', async () => {
+  const w = setup(reply(404));
+  w.open();
+  await waitFor(() => expect(w.get('.notice').textContent).toBe(UNAVAILABLE));
+  expect(w.get('h2').textContent).toBe('Chat');
+  expect(w.input().disabled).toBe(true);
+});
+
+it('keeps the typed text after a failed message, and turns unavailable if the deployment goes away', async () => {
+  const w = setup(session('s1'), reply(502), reply(404));
+  w.open();
+  await waitFor(() => expect(w.input().disabled).toBe(false));
+  w.send('When?');
+  await waitFor(() => expect(w.get('.notice').textContent).toBe(SEND_FAILED));
+  expect(w.input().value).toBe('When?');
+  expect(w.bubbles()).toEqual([OPENING]);
+  w.send('When?');
+  await waitFor(() => expect(w.get('.notice').textContent).toBe(UNAVAILABLE));
+  expect(w.input().disabled).toBe(true);
+});
+
+it('reports a session that could not be started', async () => {
+  const w = setup(reply(500));
+  w.open();
+  await waitFor(() => expect(w.get('.notice').textContent).toBe(START_FAILED));
+  expect(w.input().disabled).toBe(true);
+});

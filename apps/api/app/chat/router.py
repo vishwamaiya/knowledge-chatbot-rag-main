@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.chat import service
+from app.chat.cors import ChatCORSMiddleware
 from app.chat.schemas import AnswerOut, MessageIn, SessionIn, SessionOut
 from app.db.session import get_session
 
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/chat/sessions", tags=["chat"])
 
 @router.post("", status_code=201, response_model=SessionOut)
 async def start_session(body: SessionIn, session: AsyncSession = Depends(get_session)) -> SessionOut:
-    return SessionOut(session_id=await service.start_session(session, body.embed_key))
+    return await service.start_session(session, body.embed_key)
 
 
 @router.post("/{session_id}/messages", response_model=AnswerOut)
@@ -23,3 +24,5 @@ async def send_message(session_id: str, body: MessageIn, session: AsyncSession =
 def mount(app: FastAPI) -> None:
     """Registered in the routes glue."""
     app.include_router(router)
+    # added after the app's own CORS middleware, so it is outside it and answers the preflight for these routes
+    app.add_middleware(ChatCORSMiddleware)

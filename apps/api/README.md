@@ -40,7 +40,12 @@ Uploading needs `OPENAI_API_KEY`: the document text is sent to OpenAI for embedd
 
 ## Chat
 
-Public, no sign-in. `POST /chat/sessions` with `embed_key` returns a `session_id`.
+Public, no sign-in, callable from any origin. `POST /chat/sessions` with `embed_key` returns a `session_id`, the
+`persona_name` and the `opening_message`. The first message of a session is also sent to OpenAI to read the visitor's
+name (`visitor_name`) and question; a name alone is answered with a greeting.
+
+Companies embed the widget with `<script src="https://<host>/widget.js" data-embed-key="..."></script>`.
+
 `POST /chat/sessions/{session_id}/messages` with `embed_key` and `text` (at most 2,000 characters) returns `answer` and
 `sources` (file names). Each message reads the deployment's current chunks, so a re-uploaded document is used at once.
 Earlier turns are not sent to the model yet. The question and the matching chunks are sent to OpenAI (`gpt-4o`).
