@@ -4,6 +4,7 @@ import { currentToken } from '../auth/firebaseClient';
 
 export type NewDeployment = components['schemas']['DeploymentCreate'];
 export type Deployment = components['schemas']['DeploymentOut'];
+export type DeploymentSummary = components['schemas']['DeploymentSummary'];
 export type FieldErrors = Partial<Record<keyof NewDeployment, string>>;
 export type CreateResult = { ok: true; deployment: Deployment } | { ok: false; message: string; fields: FieldErrors };
 
@@ -24,6 +25,17 @@ function fieldErrors(error: unknown): FieldErrors {
     if (name === 'persona_system_prompt') fields.persona_system_prompt = 'Persona system prompt is not valid.';
   }
   return fields;
+}
+
+/** null when the list cannot be loaded. */
+export async function listDeployments(): Promise<DeploymentSummary[] | null> {
+  try {
+    setAuthToken(await currentToken());
+    const { data } = await api.GET('/deployments');
+    return data ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function createDeployment(input: NewDeployment): Promise<CreateResult> {

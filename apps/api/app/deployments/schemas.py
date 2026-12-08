@@ -16,6 +16,12 @@ class DeploymentCreate(BaseModel):
     persona_system_prompt: RequiredText
 
 
+class DeploymentSummary(BaseModel):
+    id: str
+    persona_name: str
+    created_at: str
+
+
 class DeploymentOut(BaseModel):
     id: str
     persona_name: str

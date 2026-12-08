@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.firebase import AuthClaims
 from app.db.schema.companies import Companies
 from app.db.schema.deployments import Deployments
-from app.deployments.schemas import DeploymentCreate, DeploymentOut
+from app.deployments.schemas import DeploymentCreate, DeploymentOut, DeploymentSummary
 
 DEFAULT_MAX_HISTORY_TURNS = 10
 DEFAULT_RATE_LIMIT_PER_MINUTE = 10
@@ -46,6 +46,19 @@ async def _ensure_company(session: AsyncSession, auth: AuthClaims) -> str:
     if deleted_at is not None:
         raise HTTPException(status_code=403, detail="company-deleted")
     return company_id
+
+
+async def list_deployments(session: AsyncSession, auth: AuthClaims) -> list[DeploymentSummary]:
+    """The caller's live deployments, newest first. A user without a company has none."""
+    company_id = company_id_for(auth.user_id)
+    if await session.scalar(select(Companies.deleted_at).where(Companies.id == company_id)) is not None:
+        raise HTTPException(status_code=403, detail="company-deleted")
+    query = (
+        select(Deployments.id, Deployments.persona_name, Deployments.created_at)
+        .where(Deployments.company_id == company_id, Deployments.deleted_at.is_(None))
+        .order_by(Deployments.created_at.desc(), Deployments.persona_name)
+    )
+    return [DeploymentSummary(**row._mapping) for row in await session.execute(query)]
 
 
 async def create_deployment(session: AsyncSession, auth: AuthClaims, body: DeploymentCreate) -> DeploymentOut:

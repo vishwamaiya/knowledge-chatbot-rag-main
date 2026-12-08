@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Button, Code, Flex, Heading, Stack, Text } from '@chakra-ui/react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Button, Code, Flex, Heading, Link, Stack, Text } from '@chakra-ui/react';
 import type { Deployment } from './api';
+import { documentsPath } from './paths';
 
 export function DeploymentCreated({ deployment }: { deployment: Deployment }) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -24,6 +26,7 @@ export function DeploymentCreated({ deployment }: { deployment: Deployment }) {
       </Flex>
       {copy === 'failed' && <Text role="alert">Could not copy. Select the key and copy it.</Text>}
       <Text>Knowledge base: empty (upload documents next)</Text>
+      <Link as={RouterLink} to={documentsPath(deployment.id)}>Upload documents</Link>
     </Stack>
   );
 }

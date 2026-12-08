@@ -7,5 +7,6 @@ config: list[dict[str, object]] = [
     {"key": "DATABASE_URL", "default": "file:./data/app.db"},  # knm:module sqlalchemy-db
     {"key": "CACHE_TTL_SECONDS", "default": "30"},  # knm:module memory-cache
     {"key": "FIREBASE_PROJECT_ID", "default": ""},
+    {"key": "OPENAI_API_KEY", "default": ""},
     # knm:entries-end
 ]

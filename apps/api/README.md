@@ -26,4 +26,16 @@ Checking tokens needs network access to Google's public keys.
 a generated `embed_key`, `max_history_turns`, `rate_limit_per_minute` and `created_at`. Errors: 401 not signed in,
 403 the company was deleted, 422 invalid input.
 
+`GET /deployments` (signed in) lists the company's deployments.
+
+## Documents
+
+`GET /deployments/{id}/documents` lists them. `POST` on the same path uploads one file (multipart field `file`):
+201 for a new document, 200 when the name matches an existing one, which is then replaced.
+`PUT /deployments/{id}/documents/{document_id}` replaces one document. Files are `.txt` or `.md`, UTF-8, at most
+10,240 bytes, at most 100 per deployment. A rejected or failed re-upload removes that document's chunks until a later
+re-upload succeeds. Errors carry `error` and `message`.
+
+Uploading needs `OPENAI_API_KEY`: the document text is sent to OpenAI for embedding.
+
 The tables come from `migrations/0001_db_design.sql`; for a local database `python -m scripts.db_push` creates missing ones.

@@ -1,12 +1,13 @@
 // REQ-022: a company creates a deployment with one persona. The limits are defaults the server sets.
 import React, { useState } from 'react';
-import { Alert, AlertIcon, Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text, Textarea } from '@chakra-ui/react';
-import { useAuth } from '../auth/AuthProvider';
+import { Alert, AlertIcon, Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Link, Stack, Text, Textarea } from '@chakra-ui/react';
+import { Link as RouterLink } from 'react-router-dom';
+import { AccountBar } from '../auth/AccountBar';
 import { createDeployment, type Deployment, type FieldErrors } from './api';
 import { DeploymentCreated } from './DeploymentCreated';
+import { DEPLOYMENTS_PATH } from './paths';
 
 export function CreateDeploymentPage() {
-  const auth = useAuth();
   const [name, setName] = useState('');
   const [prompt, setPrompt] = useState('');
   const [fields, setFields] = useState<FieldErrors>({});
@@ -34,10 +35,8 @@ export function CreateDeploymentPage() {
 
   return (
     <Box maxW="2xl" mx="auto" p={6}>
-      <Flex justify="flex-end" align="center" gap={3} mb={4}>
-        {auth.status === 'signed-in' && <Text fontSize="sm">{auth.email}</Text>}
-        <Button size="sm" variant="outline" onClick={() => void auth.signOut()}>Sign out</Button>
-      </Flex>
+      <AccountBar />
+      <Link as={RouterLink} to={DEPLOYMENTS_PATH}>My deployments</Link>
       {created ? <DeploymentCreated deployment={created} /> : (
         <form onSubmit={submit} noValidate>
           <Stack spacing={4}>

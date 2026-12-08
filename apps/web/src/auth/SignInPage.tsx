@@ -2,10 +2,11 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Alert, AlertIcon, Box, Button, FormControl, FormLabel, Heading, Input, Stack } from '@chakra-ui/react';
+import { DEPLOYMENTS_PATH } from '../deployments/paths';
 import { useAuth } from './AuthProvider';
 import { isConfigured } from './firebaseClient';
 
-export const AFTER_SIGN_IN_PATH = '/admin/deployments/new';
+export const AFTER_SIGN_IN_PATH = DEPLOYMENTS_PATH;
 
 export function SignInPage() {
   const auth = useAuth();
