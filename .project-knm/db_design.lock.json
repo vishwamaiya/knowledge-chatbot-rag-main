@@ -514,9 +514,49 @@
           }
         }
       ]
+    },
+    "accepted_messages": {
+      "hash": "82eb260f2cf4c349",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": true,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "pk": false,
+          "unique": false,
+          "index": true,
+          "unmapped": [],
+          "fk": {
+            "table": "chat_sessions",
+            "column": "id"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "pk": false,
+          "unique": false,
+          "index": false,
+          "unmapped": []
+        }
+      ]
     }
   },
   "migrations": [
-    "apps/api/migrations/0001_db_design.sql"
+    "apps/api/migrations/0001_db_design.sql",
+    "apps/api/migrations/0002_db_design.sql"
   ]
 }
