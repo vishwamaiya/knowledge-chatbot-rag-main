@@ -1,7 +1,9 @@
 """The answer from the OpenAI chat API (OPENAI_API_KEY)."""
 
+import json
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -25,18 +27,31 @@ class Completion:
     output_tokens: int
 
 
-async def complete(system: str, user: str, transport: httpx.AsyncBaseTransport | None = None) -> Completion:
+def read_object(reply: str) -> dict[str, Any]:
+    """The JSON object in a reply; a model may wrap it in a code fence."""
+    try:
+        data: dict[str, Any] = json.loads(reply[reply.index("{") : reply.rindex("}") + 1])
+    except ValueError as err:
+        log.error("completion returned no JSON object")
+        raise CompletionError("unreadable reply") from err
+    return data
+
+
+async def complete(
+    system: str, user: str, transport: httpx.AsyncBaseTransport | None = None, json_mode: bool = False
+) -> Completion:
     """Tests replace this function so nothing goes over the network."""
     key = EmbeddingSettings().openai_api_key.strip()
     if not key:
         log.error("OPENAI_API_KEY is not set")
         raise CompletionError("OPENAI_API_KEY is not set")
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    payload: dict[str, Any] = {"model": MODEL, "messages": messages}
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as client:
-            response = await client.post(
-                URL, headers={"Authorization": f"Bearer {key}"}, json={"model": MODEL, "messages": messages}
-            )
+            response = await client.post(URL, headers={"Authorization": f"Bearer {key}"}, json=payload)
         response.raise_for_status()
         body = response.json()
         text = body["choices"][0]["message"]["content"].strip()

@@ -47,7 +47,7 @@ name (`visitor_name`) and question; a name alone is answered with a greeting.
 Companies embed the widget with `<script src="https://<host>/widget.js" data-embed-key="..."></script>`.
 
 `POST /chat/sessions/{session_id}/messages` with `embed_key` and `text` (at most 2,000 characters) returns `answer` and
-`sources` (file names). Each message reads the deployment's current chunks, so a re-uploaded document is used at once.
+`sources` (file names of the documents the model says it used; none when it does not know). Each message reads the deployment's current chunks, so a re-uploaded document is used at once.
 Earlier turns are not sent to the model yet. The question and the matching chunks are sent to OpenAI (`gpt-4o`).
 Errors: 404 unknown key or session, 422 invalid input, 502 OpenAI failed.
 

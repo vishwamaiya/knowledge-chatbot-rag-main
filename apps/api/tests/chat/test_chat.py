@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from sqlalchemy import select
@@ -26,6 +28,8 @@ class Fakes:
         self.fail_embedding = False
         self.fail_completion = False
         self.reply = "They begin then."
+        self.used = [1]
+        self.raw = None  # a reply sent as it is
         self.extracted = (None, None)  # (name, question) of a first message
         self.extractions = []
         self.fail_extraction = False
@@ -44,11 +48,12 @@ class Fakes:
     async def embed(self, texts):
         return (await self.embed_with_usage(texts))[0]
 
-    async def complete(self, system, user):
+    async def complete(self, system, user, json_mode=False):
         if self.fail_completion:
             raise completion.CompletionError("down")
         self.prompts.append((system, user))
-        return completion.Completion(self.reply, 1000, 100)
+        reply = self.raw or json.dumps({"answer": self.reply, "used": self.used})
+        return completion.Completion(reply, 1000, 100)
 
 
 @pytest.fixture
@@ -165,6 +170,37 @@ async def test_an_unrelated_question_or_a_model_that_does_not_know_cites_nothing
     fakes.reply = config.FALLBACK_ANSWER
     assert (await ask(api, dep, session_id)).json()["sources"] == []
     assert await rows(api, MessageSources) == []
+    assert all(m.cost is not None for m in await rows(api, Messages) if m.role == "assistant")
+
+
+async def test_only_the_documents_of_used_extracts_are_named_once(api, fakes):
+    dep = await deployment(api)
+    await upload(api, dep, b"Courses start in May. " * 100, "long.md")
+    unused = (await upload(api, dep, b"Courses cost money.", "unused.md")).json()["id"]
+    session_id = await start(api, dep)
+    await ask(api, dep, session_id)
+    prompt = fakes.prompts[-1][1]
+    numbers = {name: [n for n in range(1, 5) if f"[{n}] {name}\n" in prompt] for name in ("long.md", "unused.md")}
+    assert len(numbers["long.md"]) > 1 and len(numbers["unused.md"]) == 1
+
+    async with api.database.sessions() as session:
+        for row in await session.scalars(select(MessageSources)):
+            await session.delete(row)
+        await session.commit()
+    fakes.used = [*numbers["long.md"], 0, -1, 99, "2", True, None]
+    r = await ask(api, dep, session_id)
+    assert r.json()["sources"] == ["long.md"]
+    stored = [s.document_id for s in await rows(api, MessageSources)]
+    assert len(stored) == 1 and unused not in stored
+
+
+@pytest.mark.parametrize("raw", ["no idea", '{"used": [1]}', '{"answer": " ", "used": []}', "{broken}"])
+async def test_an_unreadable_answer_gives_502_and_stores_nothing(api, fakes, raw):
+    dep = await deployment(api)
+    await upload(api, dep, b"Courses start in May.")
+    fakes.raw = raw
+    assert (await ask(api, dep, await start(api, dep))).status_code == 502
+    assert await rows(api, Messages) == []
 
 
 @pytest.mark.parametrize("failing", ["fail_embedding", "fail_completion"])
@@ -193,6 +229,10 @@ async def test_the_completion_client_reads_the_answer_and_token_usage(monkeypatc
     body = {"choices": [{"message": {"content": " Hi "}}], "usage": {"prompt_tokens": 5, "completion_tokens": 2}}
     ok = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
     assert await completion.complete("s", "u", ok) == completion.Completion("Hi", 5, 2)
+    sent = []
+    record = httpx.MockTransport(lambda request: sent.append(request) or httpx.Response(200, json=body))
+    await completion.complete("s", "u", record, json_mode=True)
+    assert json.loads(sent[0].content)["response_format"] == {"type": "json_object"}
     for transport in (
         httpx.MockTransport(lambda request: httpx.Response(500)),
         httpx.MockTransport(lambda request: httpx.Response(200, json={"choices": []})),

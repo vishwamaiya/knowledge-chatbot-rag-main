@@ -88,7 +88,11 @@ export function mountWidget({ embedKey, apiBase, fetchImpl }: WidgetOptions): HT
       enable(false);
       try {
         const reply = await post<Answer>(`/chat/sessions/${encodeURIComponent(sessionId)}/messages`, { embed_key: embedKey, text });
-        say('bot', reply.answer);
+        const answer = say('bot', reply.answer);
+        if (reply.sources.length) {
+          answer.append(el('span', { className: 'sources', textContent: `Sources: ${reply.sources.join(', ')}` }));
+          log.scrollTop = log.scrollHeight;
+        }
       } catch (error) {
         if (error instanceof RequestFailed && error.status === 404) return unavailable();
         bubble.remove();

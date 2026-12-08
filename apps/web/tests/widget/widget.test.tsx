@@ -33,7 +33,7 @@ it('shows only a button until opened, then starts a session and shows the person
 });
 
 it('shows messages as text, and reopening starts a new empty session', async () => {
-  const w = setup(session('s1'), reply(200, { answer: '<b>May</b>' }), session('s2'));
+  const w = setup(session('s1'), reply(200, { answer: '<b>May</b>', sources: [] }), session('s2'));
   w.open();
   await waitFor(() => expect(w.input().disabled).toBe(false));
   w.send('<img src=x>');
@@ -45,6 +45,18 @@ it('shows messages as text, and reopening starts a new empty session', async () 
   w.open();
   await waitFor(() => expect(w.bubbles()).toEqual([OPENING]));
   expect(w.fetchImpl).toHaveBeenCalledTimes(3);
+});
+
+it('names the sources under an answer that has them, as text only', async () => {
+  const w = setup(session('s1'), reply(200, { answer: 'In May.', sources: ['faq.md', '<b>.md'] }), reply(200, { answer: 'No idea.', sources: [] }));
+  w.open();
+  await waitFor(() => expect(w.input().disabled).toBe(false));
+  w.send('When?');
+  await waitFor(() => expect(w.get('.sources')?.textContent).toBe('Sources: faq.md, <b>.md'));
+  expect(w.root.querySelector('b, a')).toBeNull();
+  w.send('Why?');
+  await waitFor(() => expect(w.bubbles()).toContain('No idea.'));
+  expect(w.root.querySelectorAll('.sources')).toHaveLength(1);
 });
 
 it('says chat is unavailable for an unknown key and keeps input disabled', async () => {
