@@ -1,0 +1,51 @@
+{
+  "entity_type": "workItem",
+  "entity_id": "WI-091",
+  "assigned_to": "8I5g2LKf6Dg3lf7F8yuWUbfS0vC2",
+  "status": "pending",
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "text": "Which service creates the embeddings (model text-embedding-3-small)?",
+      "options": [
+        "Azure OpenAI",
+        "OpenAI API directly"
+      ],
+      "reason": "The technology stack lists 'OpenAI GPT-4o / Azure OpenAI' and the assumptions document says Azure OpenAI. The choice decides the client, the configuration keys and the credentials needed.",
+      "required": true,
+      "answer": null,
+      "answered_by": null,
+      "answered_at": null
+    },
+    {
+      "id": "q2",
+      "type": "single_choice",
+      "text": "How does the company choose which deployment to upload to in the web app?",
+      "options": [
+        "Add a simple list of the company's deployments and upload from there",
+        "Upload only from the 'Deployment created' screen, right after creating it",
+        "API only for now; no upload screen"
+      ],
+      "reason": "There is no endpoint or page that lists deployments, so after leaving the 'Deployment created' screen a company cannot get back to a deployment.",
+      "required": true,
+      "answer": null,
+      "answered_by": null,
+      "answered_at": null
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "text": "Until re-upload (REQ-024) is built, what should this work item do with a file whose name already exists in the deployment?",
+      "options": [
+        "Reject it with a clear 'already exists' message",
+        "Include the REQ-024 re-upload behaviour in this work item"
+      ],
+      "reason": "REQ-023 says a matching name is a re-upload handled by REQ-024 and creates no second document, but REQ-024 is finalized, not yet approved.",
+      "required": true,
+      "answer": null,
+      "answered_by": null,
+      "answered_at": null
+    }
+  ]
+}
