@@ -2,7 +2,7 @@
   "entity_type": "workItem",
   "entity_id": "WI-094",
   "assigned_to": "8I5g2LKf6Dg3lf7F8yuWUbfS0vC2",
-  "status": "pending",
+  "status": "completed",
   "questions": [
     {
       "id": "q1",
@@ -15,9 +15,10 @@
       ],
       "reason": "The only unmet criteria need chat and retrieval, which do not exist yet; REQ-025 and REQ-026 are still at status created.",
       "required": true,
-      "answer": null,
-      "answered_by": null,
-      "answered_at": null
+      "answer": "Build a minimal retrieval and answer path now, enough to meet REQ-024 for new and in-progress sessions",
+      "answered_by": "aRlyXvSZj5THLSwH3olzxYHWiPF3",
+      "answered_at": "2026-12-08T06:16:18.000Z",
+      "other": null
     }
   ]
 }
