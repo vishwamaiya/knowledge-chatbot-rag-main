@@ -1,0 +1,25 @@
+"""Public chat routes: no sign-in, the deployment is named by its embed key. There is no rate limit yet (REQ-031)."""
+
+from fastapi import APIRouter, Depends, FastAPI
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.chat import service
+from app.chat.schemas import AnswerOut, MessageIn, SessionIn, SessionOut
+from app.db.session import get_session
+
+router = APIRouter(prefix="/chat/sessions", tags=["chat"])
+
+
+@router.post("", status_code=201, response_model=SessionOut)
+async def start_session(body: SessionIn, session: AsyncSession = Depends(get_session)) -> SessionOut:
+    return SessionOut(session_id=await service.start_session(session, body.embed_key))
+
+
+@router.post("/{session_id}/messages", response_model=AnswerOut)
+async def send_message(session_id: str, body: MessageIn, session: AsyncSession = Depends(get_session)) -> AnswerOut:
+    return await service.answer(session, session_id, body.embed_key, body.text)
+
+
+def mount(app: FastAPI) -> None:
+    """Registered in the routes glue."""
+    app.include_router(router)

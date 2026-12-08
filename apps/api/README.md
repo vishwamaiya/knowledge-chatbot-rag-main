@@ -38,4 +38,17 @@ re-upload succeeds. Errors carry `error` and `message`.
 
 Uploading needs `OPENAI_API_KEY`: the document text is sent to OpenAI for embedding.
 
+## Chat
+
+Public, no sign-in. `POST /chat/sessions` with `embed_key` returns a `session_id`.
+`POST /chat/sessions/{session_id}/messages` with `embed_key` and `text` (at most 2,000 characters) returns `answer` and
+`sources` (file names). Each message reads the deployment's current chunks, so a re-uploaded document is used at once.
+Earlier turns are not sent to the model yet. The question and the matching chunks are sent to OpenAI (`gpt-4o`).
+Errors: 404 unknown key or session, 422 invalid input, 502 OpenAI failed.
+
+`MIN_RELEVANCE_SCORE` is 0.30 (`app/chat/config.py`): below it the bot says it does not know. It is a starting value,
+not yet tuned against real questions.
+
+**There is no rate limit yet, and each message costs money: do not expose these routes publicly.**
+
 The tables come from `migrations/0001_db_design.sql`; for a local database `python -m scripts.db_push` creates missing ones.

@@ -29,6 +29,14 @@ def to_bytes(vector: list[float]) -> bytes:
 
 async def embed(texts: list[str], transport: httpx.AsyncBaseTransport | None = None) -> list[bytes]:
     """One vector per text, in order. Tests replace this function so nothing goes over the network."""
+    vectors, _ = await embed_with_usage(texts, transport)
+    return vectors
+
+
+async def embed_with_usage(
+    texts: list[str], transport: httpx.AsyncBaseTransport | None = None
+) -> tuple[list[bytes], int]:
+    """The vectors and the number of tokens billed for them."""
     key = EmbeddingSettings().openai_api_key.strip()
     if not key:
         log.error("OPENAI_API_KEY is not set")
@@ -39,7 +47,9 @@ async def embed(texts: list[str], transport: httpx.AsyncBaseTransport | None = N
                 URL, headers={"Authorization": f"Bearer {key}"}, json={"model": MODEL, "input": texts}
             )
         response.raise_for_status()
-        data = sorted(response.json()["data"], key=lambda item: item["index"])
+        body = response.json()
+        data = sorted(body["data"], key=lambda item: item["index"])
+        tokens = int(body.get("usage", {}).get("total_tokens", 0))
         vectors = [to_bytes(item["embedding"]) for item in data]
     except (httpx.HTTPError, ValueError, KeyError, TypeError, struct.error) as err:
         log.error("embedding request failed: %s", type(err).__name__)
@@ -47,4 +57,4 @@ async def embed(texts: list[str], transport: httpx.AsyncBaseTransport | None = N
     if len(vectors) != len(texts):
         log.error("embedding request returned %d vectors for %d texts", len(vectors), len(texts))
         raise EmbeddingError("unexpected number of embeddings")
-    return vectors
+    return vectors, tokens
