@@ -50,7 +50,7 @@ No database schema change.
 
 ## Tests
 Tests replace the model and embedder and never call OpenAI.
-- API: the four first-reply cases; later messages run no extraction; extraction failure stores nothing; session response holds the persona prompt; unknown and deleted keys create no session; cross-origin preflight succeeds on `/chat/*` only.
+- API: the four first-reply cases; later messages run no extraction; extraction failure stores nothing; session response holds the persona name and opening message, never the persona system prompt; unknown and deleted keys create no session; cross-origin preflight succeeds on `/chat/*` only.
 - Widget (jsdom): button appears; open starts a session; reopen starts a new empty one; unavailable state; HTML in a message is not rendered.
 - Manual: a plain HTML page served from a different origin, using the built script.
 
