@@ -14,7 +14,7 @@ from firebase_functions.options import set_global_options
 
 set_global_options(region="asia-south1", max_instances=10)  # asia-south1: next to the Turso database (ap-south-1)
 
-SECRETS = ["DATABASE_URL", "TURSO_AUTH_TOKEN"]
+SECRETS = ["DATABASE_URL", "TURSO_AUTH_TOKEN", "OPENAI_API_KEY"]
 API_PREFIX = "/api"
 
 
