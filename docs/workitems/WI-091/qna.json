@@ -2,7 +2,7 @@
   "entity_type": "workItem",
   "entity_id": "WI-091",
   "assigned_to": "8I5g2LKf6Dg3lf7F8yuWUbfS0vC2",
-  "status": "pending",
+  "status": "completed",
   "questions": [
     {
       "id": "q1",
@@ -14,9 +14,10 @@
       ],
       "reason": "The technology stack lists 'OpenAI GPT-4o / Azure OpenAI' and the assumptions document says Azure OpenAI. The choice decides the client, the configuration keys and the credentials needed.",
       "required": true,
-      "answer": null,
-      "answered_by": null,
-      "answered_at": null
+      "answer": "OpenAI API directly",
+      "answered_by": "aRlyXvSZj5THLSwH3olzxYHWiPF3",
+      "answered_at": "2026-12-08T05:16:49.000Z",
+      "other": null
     },
     {
       "id": "q2",
@@ -29,9 +30,10 @@
       ],
       "reason": "There is no endpoint or page that lists deployments, so after leaving the 'Deployment created' screen a company cannot get back to a deployment.",
       "required": true,
-      "answer": null,
-      "answered_by": null,
-      "answered_at": null
+      "answer": "Add a simple list of the company's deployments and upload from there",
+      "answered_by": "aRlyXvSZj5THLSwH3olzxYHWiPF3",
+      "answered_at": "2026-12-08T05:16:49.000Z",
+      "other": null
     },
     {
       "id": "q3",
@@ -43,9 +45,10 @@
       ],
       "reason": "REQ-023 says a matching name is a re-upload handled by REQ-024 and creates no second document, but REQ-024 is finalized, not yet approved.",
       "required": true,
-      "answer": null,
-      "answered_by": null,
-      "answered_at": null
+      "answer": "Include the REQ-024 re-upload behaviour in this work item",
+      "answered_by": "aRlyXvSZj5THLSwH3olzxYHWiPF3",
+      "answered_at": "2026-12-08T05:16:49.000Z",
+      "other": null
     }
   ]
 }
