@@ -80,3 +80,10 @@ Tables: db_design_tables.csv (Status: New = proposed by Claude · Feedback = ope
 |---|---|---|---|---|---|---|---|
 | message_id | TEXT | No | | PK, FK -> messages.id | | assistant messages only (app-enforced) | Citing message |
 | document_id | TEXT | No | | PK, FK -> documents.id | Yes | | Cited document |
+
+### accepted_messages
+| Column | Type | Null | Default | Key / FK | Index | Constraints | Description |
+|---|---|---|---|---|---|---|---|
+| id | TEXT | No | | PK | | | UUID |
+| session_id | TEXT | No | | FK -> chat_sessions.id | Yes | | Session that sent the message |
+| created_at | TEXT | No | CURRENT_TIMESTAMP | | | | When accepted; written with milliseconds |

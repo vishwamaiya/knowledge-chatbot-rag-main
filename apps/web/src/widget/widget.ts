@@ -1,4 +1,4 @@
-// The chat widget (REQ-025, REQ-030). No framework: it runs on company pages, inside a shadow root so styles do not mix.
+// The chat widget (REQ-025, REQ-030, REQ-031). No framework: it runs on company pages, inside a shadow root so styles do not mix.
 // Nothing is kept between openings: every open starts a new session, and message text is only ever set as text.
 import type { components } from '../api/schema';
 import { styles } from './styles';
@@ -15,6 +15,7 @@ export interface WidgetOptions {
 export const UNAVAILABLE = 'Chat is unavailable.';
 export const START_FAILED = 'Something went wrong. Close the chat and try again.';
 export const SEND_FAILED = 'Your message was not answered. Please try again.';
+export const RATE_LIMITED = "You're sending messages quickly. Please wait a moment and try again.";
 export const RATE_FAILED = 'Your rating was not saved. Please try again.';
 
 class RequestFailed extends Error {
@@ -122,7 +123,7 @@ export function mountWidget({ embedKey, apiBase, fetchImpl }: WidgetOptions): HT
         if (error instanceof RequestFailed && error.status === 404) return unavailable();
         bubble.remove();
         input.value = text;
-        notice.textContent = SEND_FAILED;
+        notice.textContent = error instanceof RequestFailed && error.status === 429 ? RATE_LIMITED : SEND_FAILED;
       }
       enable(true);
       input.focus();

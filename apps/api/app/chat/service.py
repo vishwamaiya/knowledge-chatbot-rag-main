@@ -1,4 +1,4 @@
-"""Chat sessions, answers and their ratings (REQ-024, REQ-025, REQ-027, REQ-030).
+"""Chat sessions, answers and their ratings (REQ-024, REQ-025, REQ-027, REQ-030, REQ-031).
 
 The model is given at most the deployment's last `max_history_turns` pairs of the session.
 
@@ -6,13 +6,15 @@ No transaction is open while OpenAI is called, and a message is stored only once
 """
 
 import uuid
+from typing import Any, cast
 
 from fastapi import HTTPException
-from sqlalchemy import literal_column, select
+from sqlalchemy import CursorResult, func, insert, literal, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.chat import answering, completion, config, extraction, retrieval, rewrite
 from app.chat.schemas import AnswerOut, SessionOut
+from app.db.schema.accepted_messages import AcceptedMessages
 from app.db.schema.chat_sessions import ChatSessions
 from app.db.schema.companies import Companies
 from app.db.schema.deployments import Deployments
@@ -21,8 +23,8 @@ from app.db.schema.messages import Messages
 from app.documents import embeddings
 
 
-async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, str, int]:
-    """(id, persona name, persona prompt, history cap) of a live deployment; 404 otherwise."""
+async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, str, int, int]:
+    """(id, persona name, persona prompt, history cap, rate limit) of a live deployment; 404 otherwise."""
     row = (
         await session.execute(
             select(
@@ -30,6 +32,7 @@ async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, 
                 Deployments.persona_name,
                 Deployments.persona_system_prompt,
                 Deployments.max_history_turns,
+                Deployments.rate_limit_per_minute,
             )
             .join(Companies, Companies.id == Deployments.company_id)
             .where(
@@ -41,7 +44,13 @@ async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, 
     ).first()
     if row is None:
         raise HTTPException(status_code=404, detail="not-found")
-    return row.id, row.persona_name, row.persona_system_prompt, row.max_history_turns
+    return (
+        row.id,
+        row.persona_name,
+        row.persona_system_prompt,
+        row.max_history_turns,
+        row.rate_limit_per_minute,
+    )
 
 
 async def _history(session: AsyncSession, session_id: str, pairs: int) -> list[tuple[str, str]]:
@@ -60,8 +69,32 @@ def _chat_cost(input_tokens: int, output_tokens: int) -> float:
     return (input_tokens * config.CHAT_INPUT_PRICE + output_tokens * config.CHAT_OUTPUT_PRICE) / 1_000_000
 
 
+async def _accept(session: AsyncSession, session_id: str, limit: int) -> None:
+    """Counts one message against the session's limit; 429, and nothing stored, when the limit is reached.
+
+    One statement counts and inserts, so parallel requests, on any instance, cannot both take the last place.
+    The database's clock is used, with milliseconds, so instances agree on the time.
+    """
+    layout = "%Y-%m-%d %H:%M:%f"
+    recent = (
+        select(func.count())
+        .select_from(AcceptedMessages)
+        .where(
+            AcceptedMessages.session_id == session_id,
+            AcceptedMessages.created_at > func.strftime(layout, "now", f"-{config.RATE_WINDOW_SECONDS} seconds"),
+        )
+        .scalar_subquery()
+    )
+    row = select(literal(str(uuid.uuid4())), literal(session_id), func.strftime(layout, "now")).where(recent < limit)
+    statement = insert(AcceptedMessages).from_select(["id", "session_id", "created_at"], row)
+    added = cast(CursorResult[Any], await session.execute(statement))
+    await session.commit()
+    if added.rowcount != 1:
+        raise HTTPException(status_code=429, detail="rate-limited")
+
+
 async def start_session(session: AsyncSession, embed_key: str) -> SessionOut:
-    deployment_id, persona_name, _, _ = await _deployment(session, embed_key)
+    deployment_id, persona_name, *_ = await _deployment(session, embed_key)
     session_id = str(uuid.uuid4())
     session.add(ChatSessions(id=session_id, deployment_id=deployment_id))
     await session.commit()
@@ -79,7 +112,7 @@ async def _chat(session: AsyncSession, session_id: str, deployment_id: str) -> C
 
 async def rate(session: AsyncSession, session_id: str, message_id: str, embed_key: str, feedback: str) -> None:
     """Saves the rating of an assistant message of this session; a new value replaces the old one."""
-    deployment_id, _, _, _ = await _deployment(session, embed_key)
+    deployment_id, *_ = await _deployment(session, embed_key)
     await _chat(session, session_id, deployment_id)
     message = await session.get(Messages, message_id)
     if message is None or message.session_id != session_id or message.role != "assistant":
@@ -89,8 +122,10 @@ async def rate(session: AsyncSession, session_id: str, message_id: str, embed_ke
 
 
 async def answer(session: AsyncSession, session_id: str, embed_key: str, question: str) -> AnswerOut:
-    deployment_id, persona_name, persona_prompt, pairs = await _deployment(session, embed_key)
+    deployment_id, persona_name, persona_prompt, pairs, limit = await _deployment(session, embed_key)
     chat = await _chat(session, session_id, deployment_id)
+    await session.commit()  # so the write below does not start from an older read
+    await _accept(session, session_id, limit)
     history = await _history(session, session_id, pairs)
     await session.commit()
 

@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { mountWidget, RATE_FAILED, SEND_FAILED, START_FAILED, UNAVAILABLE } from '../../src/widget/widget';
+import { mountWidget, RATE_FAILED, RATE_LIMITED, SEND_FAILED, START_FAILED, UNAVAILABLE } from '../../src/widget/widget';
 
 const OPENING = 'I am Aria, please tell me your name, also please state your query.';
 const reply = (status: number, body: object = {}) => ({ ok: status < 300, status, json: async () => body }) as Response;
@@ -134,4 +134,22 @@ it.each([502, 404])('keeps the earlier rating and the chat usable when saving fa
   thumb('down').click();
   await waitFor(() => expect(thumb('down').getAttribute('aria-pressed')).toBe('true'));
   expect(w.get('.notice').textContent).toBe('');
+});
+
+it('asks the visitor to wait on 429, keeps the text and the conversation, and clears the message on the next send', async () => {
+  const answered = (id: string) => reply(200, { message_id: id, answer: 'May.', sources: [] });
+  const w = setup(session('s1'), answered('m1'), reply(429, { error: 'rate-limited' }), answered('m2'));
+  w.open();
+  await waitFor(() => expect(w.input().disabled).toBe(false));
+  w.send('When does it start?');
+  await waitFor(() => expect(w.bubbles()).toEqual([OPENING, 'When does it start?', 'May.']));
+  w.send('Is there parking?');
+  await waitFor(() => expect(w.get('.notice').textContent).toBe(RATE_LIMITED));
+  expect(w.input().value).toBe('Is there parking?');
+  expect(w.input().disabled).toBe(false);
+  expect(w.bubbles()).toEqual([OPENING, 'When does it start?', 'May.']);
+  expect(w.fetchImpl).toHaveBeenCalledTimes(3);
+  w.send('Is there parking?');
+  expect(w.get('.notice').textContent).toBe('');
+  await waitFor(() => expect(w.bubbles()).toHaveLength(5));
 });

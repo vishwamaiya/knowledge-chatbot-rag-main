@@ -6,3 +6,4 @@ chunks,id,"deployment_id, document_id, document_version, text, embedding_vector"
 chat_sessions,id,"deployment_id, visitor_name, started_at, ended_at",One visit; no cross-visit identity,,New
 messages,id,"session_id, role, text, cost, feedback, created_at",Full log kept; cost and feedback apply to assistant messages,,New
 message_sources,"message_id, document_id","message_id, document_id",Sources cited by an assistant message (normalizes source_document_ids[]),,New
+accepted_messages,id,"session_id, created_at",One row per visitor message that passed the rate limit; REQ-031,,Final

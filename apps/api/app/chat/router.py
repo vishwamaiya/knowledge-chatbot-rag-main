@@ -1,4 +1,4 @@
-"""Public chat routes: no sign-in, the deployment is named by its embed key. There is no rate limit yet (REQ-031)."""
+"""Public chat routes: no sign-in, the deployment is named by its embed key. Messages are rate limited per session."""
 
 from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +16,11 @@ async def start_session(body: SessionIn, session: AsyncSession = Depends(get_ses
     return await service.start_session(session, body.embed_key)
 
 
-@router.post("/{session_id}/messages", response_model=AnswerOut)
+@router.post(
+    "/{session_id}/messages",
+    response_model=AnswerOut,
+    responses={429: {"description": "The session reached its message limit"}},
+)
 async def send_message(session_id: str, body: MessageIn, session: AsyncSession = Depends(get_session)) -> AnswerOut:
     return await service.answer(session, session_id, body.embed_key, body.text)
 

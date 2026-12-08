@@ -1,11 +1,13 @@
+import asyncio
 import json
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 
 import app.db.schema  # noqa: F401  (registers every table the foreign keys name)
 from app.chat import completion, config, extraction, retrieval, rewrite
+from app.db.schema.accepted_messages import AcceptedMessages
 from app.db.schema.chat_sessions import ChatSessions
 from app.db.schema.companies import Companies
 from app.db.schema.deployments import Deployments
@@ -400,6 +402,7 @@ async def test_only_the_last_pairs_of_this_session_are_sent_and_all_stay_stored(
         async with api.database.sessions() as session:
             (await session.get(Deployments, dep["id"])).max_history_turns = cap
             await session.commit()
+    await limit_to(api, dep, 100)  # more messages than the default rate limit allows in a minute
     await upload(api, dep, b"Courses start in May.")
     await ask(api, dep, await start(api, dep), "Courses in another session?")
     session_id = await start(api, dep)
@@ -541,3 +544,78 @@ async def test_only_a_reply_of_the_visitors_own_session_can_be_rated(api, fakes)
     for attempt in attempts:
         assert (await rate(api, *attempt)).status_code == 404
     assert set((await ratings(api)).values()) == {None}
+
+
+async def limit_to(api, dep, limit):
+    async with api.database.sessions() as session:
+        await session.execute(
+            update(Deployments).where(Deployments.id == dep["id"]).values(rate_limit_per_minute=limit)
+        )
+        await session.commit()
+
+
+async def age(api, seconds, row_id=None):
+    """Moves accepted messages (or one of them) into the past."""
+    past = func.strftime("%Y-%m-%d %H:%M:%f", "now", f"-{seconds} seconds")
+    statement = update(AcceptedMessages).values(created_at=past)
+    if row_id:
+        statement = statement.where(AcceptedMessages.id == row_id)
+    async with api.database.sessions() as session:
+        await session.execute(statement)
+        await session.commit()
+
+
+async def test_the_eleventh_message_in_a_minute_is_refused_without_cost(api, fakes):
+    dep = await deployment(api)
+    await upload(api, dep, b"Courses start in May.")
+    session_id = await start(api, dep)
+    for _ in range(10):
+        assert (await ask(api, dep, session_id)).status_code == 200
+    calls = (len(fakes.prompts), len(fakes.rewrites), len(fakes.extractions))
+    r = await ask(api, dep, session_id)
+    assert (r.status_code, r.json()) == (429, {"error": "rate-limited"})
+    assert (len(fakes.prompts), len(fakes.rewrites), len(fakes.extractions)) == calls
+    assert len(await rows(api, Messages)) == 20 and len(await rows(api, AcceptedMessages)) == 10
+
+
+async def test_one_more_is_accepted_once_the_oldest_is_a_minute_old(api, fakes):
+    dep = await deployment(api)
+    await limit_to(api, dep, 2)
+    session_id = await start(api, dep)
+    await ask(api, dep, session_id)
+    [first] = await rows(api, AcceptedMessages)
+    await ask(api, dep, session_id)
+    await age(api, 59, first.id)
+    for _ in range(3):  # refusals do not count, so they cannot lengthen the wait
+        assert (await ask(api, dep, session_id)).status_code == 429
+    await age(api, 61, first.id)
+    assert (await ask(api, dep, session_id)).status_code == 200
+    assert (await ask(api, dep, session_id)).status_code == 429
+
+
+async def test_a_limit_affects_only_its_own_session_and_not_rating(api, fakes):
+    dep, other = await deployment(api), await deployment(api, sub="uid-2")
+    await limit_to(api, dep, 1)
+    session_id = await start(api, dep)
+    reply = (await ask(api, dep, session_id)).json()["message_id"]
+    assert (await ask(api, dep, session_id)).status_code == 429
+    assert (await ask(api, dep, await start(api, dep))).status_code == 200
+    assert (await ask(api, other, await start(api, other))).status_code == 200
+    assert (await rate(api, dep, session_id, reply)).status_code == 204
+
+
+async def test_a_message_that_could_not_be_answered_still_counts(api, fakes):
+    dep = await deployment(api)
+    await limit_to(api, dep, 1)
+    session_id = await start(api, dep)
+    fakes.fail_embedding = True
+    assert (await ask(api, dep, session_id)).status_code == 502
+    assert (await ask(api, dep, session_id)).status_code == 429
+
+
+async def test_parallel_messages_do_not_pass_the_limit(api, fakes):
+    dep = await deployment(api)
+    await limit_to(api, dep, 3)
+    session_id = await start(api, dep)
+    replies = await asyncio.gather(*(ask(api, dep, session_id) for _ in range(8)))
+    assert sorted(r.status_code for r in replies) == [200] * 3 + [429] * 5

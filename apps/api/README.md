@@ -51,7 +51,11 @@ Companies embed the widget with `<script src="https://<host>/widget.js" data-emb
 The question, the matching chunks and the session's last `max_history_turns` question and reply pairs (default 10) are
 sent to OpenAI (`gpt-4o`). After the first message, an extra call first rewrites a follow-up into a standalone question
 to search for. `cost` covers every call. All messages stay stored; a new session starts with no history.
-Errors: 404 unknown key or session, 422 invalid input, 502 OpenAI failed.
+Errors: 404 unknown key or session, 422 invalid input, 429 too many messages, 502 OpenAI failed.
+
+A session may send at most the deployment's `rate_limit_per_minute` messages (default 10) in any 60 seconds. A message
+over the limit gets 429 and is not stored or sent to OpenAI, and it does not count. A message that was let through
+counts even if answering it failed.
 
 `POST /chat/sessions/{session_id}/messages/{message_id}/feedback` with `embed_key` and `feedback` (`up` or `down`) saves
 the visitor's rating of a reply (204); a later one replaces it. Errors: 404 unknown key or session, or not a reply of
@@ -62,6 +66,6 @@ not yet tuned against real questions. To tune it, run
 `python -m scripts.tune_relevance` (needs `OPENAI_API_KEY`): it scores sample questions against `scripts/sample_kb`.
 An answer that relies on no document extract is also replaced by the does-not-know reply.
 
-**There is no rate limit yet, and each message costs money: do not expose these routes publicly.**
+**Each message costs money. The limit is per session only: nothing limits how often new sessions are started.**
 
-The tables come from `migrations/0001_db_design.sql`; for a local database `python -m scripts.db_push` creates missing ones.
+The tables come from the files in `migrations/`, applied in order; for a local database `python -m scripts.db_push` creates missing ones.
