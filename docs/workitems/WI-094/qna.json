@@ -1,0 +1,23 @@
+{
+  "entity_type": "workItem",
+  "entity_id": "WI-094",
+  "assigned_to": "8I5g2LKf6Dg3lf7F8yuWUbfS0vC2",
+  "status": "pending",
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "text": "WI-091 already built the REQ-024 re-upload behaviour (Replace, matching filename, version increment, chunk replacement, failure handling). What should WI-094 cover?",
+      "options": [
+        "Wait: verify the 'next message uses the new content' criteria after chat and retrieval are built (REQ-025, REQ-026)",
+        "Build a minimal retrieval and answer path now, enough to meet REQ-024 for new and in-progress sessions",
+        "No extra work: close WI-094 and verify those criteria under the REQ-026 work item"
+      ],
+      "reason": "The only unmet criteria need chat and retrieval, which do not exist yet; REQ-025 and REQ-026 are still at status created.",
+      "required": true,
+      "answer": null,
+      "answered_by": null,
+      "answered_at": null
+    }
+  ]
+}
