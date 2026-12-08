@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { mountWidget, SEND_FAILED, START_FAILED, UNAVAILABLE } from '../../src/widget/widget';
+import { mountWidget, RATE_FAILED, SEND_FAILED, START_FAILED, UNAVAILABLE } from '../../src/widget/widget';
 
 const OPENING = 'I am Aria, please tell me your name, also please state your query.';
 const reply = (status: number, body: object = {}) => ({ ok: status < 300, status, json: async () => body }) as Response;
@@ -85,4 +85,53 @@ it('reports a session that could not be started', async () => {
   w.open();
   await waitFor(() => expect(w.get('.notice').textContent).toBe(START_FAILED));
   expect(w.input().disabled).toBe(true);
+});
+
+const answered = (id: string) => reply(200, { message_id: id, answer: `answer ${id}`, sources: [] });
+
+it('puts thumbs under each reply only, and saves, switches and keeps a rating', async () => {
+  const w = setup(session('s1'), answered('m1'), reply(204), reply(204), answered('m2'));
+  const thumbs = () => [...w.root.querySelectorAll<HTMLButtonElement>('.thumbs button')];
+  const pressed = () => thumbs().map((b) => b.getAttribute('aria-pressed') === 'true');
+  w.open();
+  await waitFor(() => expect(w.input().disabled).toBe(false));
+  expect(thumbs()).toHaveLength(0);
+  w.send('When?');
+  await waitFor(() => expect(thumbs().map((b) => b.getAttribute('aria-label'))).toEqual(['Thumbs up', 'Thumbs down']));
+  expect(pressed()).toEqual([false, false]);
+
+  thumbs()[0].click();
+  expect(thumbs().every((b) => b.disabled)).toBe(true);
+  await waitFor(() => expect(pressed()).toEqual([true, false]));
+  const [url, init] = w.fetchImpl.mock.calls[2];
+  expect(url).toBe('https://host/api/chat/sessions/s1/messages/m1/feedback');
+  expect(JSON.parse(init.body)).toEqual({ embed_key: 'key-1', feedback: 'up' });
+
+  thumbs()[0].click();
+  expect(w.fetchImpl).toHaveBeenCalledTimes(3);
+  thumbs()[1].click();
+  await waitFor(() => expect(pressed()).toEqual([false, true]));
+
+  w.send('Why?');
+  await waitFor(() => expect(thumbs()).toHaveLength(4));
+  expect(pressed()).toEqual([false, true, false, false]);
+});
+
+it.each([502, 404])('keeps the earlier rating and the chat usable when saving fails with %i', async (status) => {
+  const w = setup(session('s1'), answered('m1'), reply(204), reply(status), reply(204));
+  const thumb = (name: string) => w.get<HTMLButtonElement>(`[aria-label="Thumbs ${name}"]`);
+  w.open();
+  await waitFor(() => expect(w.input().disabled).toBe(false));
+  w.send('When?');
+  await waitFor(() => expect(thumb('up')).not.toBeNull());
+  thumb('up').click();
+  await waitFor(() => expect(thumb('up').getAttribute('aria-pressed')).toBe('true'));
+  thumb('down').click();
+  await waitFor(() => expect(w.get('.notice').textContent).toBe(RATE_FAILED));
+  expect(thumb('up').getAttribute('aria-pressed')).toBe('true');
+  expect(thumb('down').getAttribute('aria-pressed')).toBe('false');
+  expect(w.input().disabled).toBe(false);
+  thumb('down').click();
+  await waitFor(() => expect(thumb('down').getAttribute('aria-pressed')).toBe('true'));
+  expect(w.get('.notice').textContent).toBe('');
 });

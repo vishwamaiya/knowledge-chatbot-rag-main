@@ -490,3 +490,54 @@ async def test_a_score_equal_to_the_threshold_is_answered(api, fakes, monkeypatc
     await upload(api, dep, b"Courses start in May.")
     monkeypatch.setattr(config, "MIN_RELEVANCE_SCORE", 1.0)  # the fakes' matching score
     assert (await ask(api, dep, await start(api, dep))).json()["answer"] == fakes.reply
+
+
+async def rate(api, dep, session_id, message_id, feedback="up"):
+    body = {"embed_key": dep["embed_key"], "feedback": feedback}
+    return await api.post(f"/chat/sessions/{session_id}/messages/{message_id}/feedback", json=body)
+
+
+async def ratings(api):
+    return {m.id: m.feedback for m in await rows(api, Messages)}
+
+
+async def test_a_reply_is_rated_and_the_rating_can_be_changed(api, fakes):
+    dep = await deployment(api)
+    session_id = await start(api, dep)
+    first = (await ask(api, dep, session_id)).json()["message_id"]  # the does-not-know reply
+    second = (await ask(api, dep, session_id)).json()["message_id"]
+    assert set((await ratings(api)).values()) == {None}
+    for value in ("up", "down", "down", "up"):
+        assert (await rate(api, dep, session_id, first, value)).status_code == 204
+        stored = await ratings(api)
+        assert (stored[first], stored[second]) == (value, None)
+
+
+@pytest.mark.parametrize("value", ["sideways", "", None])
+async def test_only_up_or_down_is_accepted(api, fakes, value):
+    dep = await deployment(api)
+    session_id = await start(api, dep)
+    reply = (await ask(api, dep, session_id)).json()["message_id"]
+    await rate(api, dep, session_id, reply)
+    assert (await rate(api, dep, session_id, reply, value)).status_code == 422
+    assert (await ratings(api))[reply] == "up"
+
+
+async def test_only_a_reply_of_the_visitors_own_session_can_be_rated(api, fakes):
+    dep = await deployment(api)
+    other = await deployment(api, sub="other", email="other@example.com")
+    session_id = await start(api, dep)
+    reply = (await ask(api, dep, session_id)).json()["message_id"]
+    [question] = [m.id for m in await rows(api, Messages) if m.role == "user"]
+    attempts = [
+        (dep, session_id, question),
+        (dep, await start(api, dep), reply),
+        (other, session_id, reply),
+        (other, await start(api, other), reply),
+        (dep, session_id, "unknown"),
+        (dep, "unknown", reply),
+        ({"embed_key": "unknown"}, session_id, reply),
+    ]
+    for attempt in attempts:
+        assert (await rate(api, *attempt)).status_code == 404
+    assert set((await ratings(api)).values()) == {None}

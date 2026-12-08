@@ -53,6 +53,10 @@ sent to OpenAI (`gpt-4o`). After the first message, an extra call first rewrites
 to search for. `cost` covers every call. All messages stay stored; a new session starts with no history.
 Errors: 404 unknown key or session, 422 invalid input, 502 OpenAI failed.
 
+`POST /chat/sessions/{session_id}/messages/{message_id}/feedback` with `embed_key` and `feedback` (`up` or `down`) saves
+the visitor's rating of a reply (204); a later one replaces it. Errors: 404 unknown key or session, or not a reply of
+this session, 422 invalid input.
+
 `MIN_RELEVANCE_SCORE` is 0.30 (`app/chat/config.py`): below it the bot says it does not know. It is a starting value,
 not yet tuned against real questions. To tune it, run
 `python -m scripts.tune_relevance` (needs `OPENAI_API_KEY`): it scores sample questions against `scripts/sample_kb`.

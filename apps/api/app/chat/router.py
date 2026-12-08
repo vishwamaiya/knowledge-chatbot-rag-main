@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.chat import service
 from app.chat.cors import ChatCORSMiddleware
-from app.chat.schemas import AnswerOut, MessageIn, SessionIn, SessionOut
+from app.chat.schemas import AnswerOut, FeedbackIn, MessageIn, SessionIn, SessionOut
 from app.db.session import get_session
 
 router = APIRouter(prefix="/chat/sessions", tags=["chat"])
@@ -19,6 +19,13 @@ async def start_session(body: SessionIn, session: AsyncSession = Depends(get_ses
 @router.post("/{session_id}/messages", response_model=AnswerOut)
 async def send_message(session_id: str, body: MessageIn, session: AsyncSession = Depends(get_session)) -> AnswerOut:
     return await service.answer(session, session_id, body.embed_key, body.text)
+
+
+@router.post("/{session_id}/messages/{message_id}/feedback", status_code=204)
+async def rate_message(
+    session_id: str, message_id: str, body: FeedbackIn, session: AsyncSession = Depends(get_session)
+) -> None:
+    await service.rate(session, session_id, message_id, body.embed_key, body.feedback)
 
 
 def mount(app: FastAPI) -> None:

@@ -16,6 +16,9 @@ h2 { margin: 0; font-size: 15px; }
 .bot { background: #edf2f7; align-self: flex-start; }
 .sources { display: block; margin-top: 4px; font-size: 12px; color: #4a5568; }
 .visitor { background: #bee3f8; align-self: flex-end; }
+.thumbs { display: flex; gap: 4px; margin-top: -4px; }
+.thumbs button { padding: 2px 8px; background: #fff; border: 1px solid #cbd5e0; }
+.thumbs button[aria-pressed="true"] { background: #bee3f8; border-color: #2b6cb0; }
 .notice { margin: 0; padding: 0 12px 6px; color: #c53030; }
 .notice:empty { display: none; }
 form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e2e8f0; }

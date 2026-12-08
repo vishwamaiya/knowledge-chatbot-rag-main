@@ -1,4 +1,4 @@
-// The chat widget (REQ-025). No framework: it runs on company pages, inside a shadow root so styles do not mix.
+// The chat widget (REQ-025, REQ-030). No framework: it runs on company pages, inside a shadow root so styles do not mix.
 // Nothing is kept between openings: every open starts a new session, and message text is only ever set as text.
 import type { components } from '../api/schema';
 import { styles } from './styles';
@@ -15,6 +15,7 @@ export interface WidgetOptions {
 export const UNAVAILABLE = 'Chat is unavailable.';
 export const START_FAILED = 'Something went wrong. Close the chat and try again.';
 export const SEND_FAILED = 'Your message was not answered. Please try again.';
+export const RATE_FAILED = 'Your rating was not saved. Please try again.';
 
 class RequestFailed extends Error {
   constructor(readonly status: number) { super(`request failed: ${status}`); }
@@ -42,7 +43,7 @@ export function mountWidget({ embedKey, apiBase, fetchImpl }: WidgetOptions): HT
       credentials: 'omit'
     });
     if (!response.ok) throw new RequestFailed(response.status);
-    return (await response.json()) as T;
+    return (response.status === 204 ? undefined : await response.json()) as T;
   }
 
   // Each opening builds its own panel, so a reply that arrives after closing changes only the discarded one.
@@ -66,6 +67,30 @@ export function mountWidget({ embedKey, apiBase, fetchImpl }: WidgetOptions): HT
       log.append(bubble);
       log.scrollTop = log.scrollHeight;
       return bubble;
+    };
+    // Thumbs under one stored reply. A thumb shows as selected only once its rating is saved.
+    const thumbs = (messageId: string) => {
+      const path = `/chat/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/feedback`;
+      const buttons = (['up', 'down'] as const).map((value) => {
+        const button = el('button', { type: 'button', textContent: value === 'up' ? '👍' : '👎' });
+        button.setAttribute('aria-label', `Thumbs ${value}`);
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', async () => {
+          if (button.getAttribute('aria-pressed') === 'true') return;
+          buttons.forEach((b) => { b.disabled = true; });
+          if (notice.textContent === RATE_FAILED) notice.textContent = '';
+          try {
+            await post<void>(path, { embed_key: embedKey, feedback: value });
+            buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+          } catch {
+            notice.textContent = RATE_FAILED;
+          }
+          buttons.forEach((b) => { b.disabled = false; });
+        });
+        return button;
+      });
+      log.append(el('div', { className: 'thumbs' }, ...buttons));
+      log.scrollTop = log.scrollHeight;
     };
     const unavailable = () => {
       title.textContent = 'Chat';
@@ -91,8 +116,8 @@ export function mountWidget({ embedKey, apiBase, fetchImpl }: WidgetOptions): HT
         const answer = say('bot', reply.answer);
         if (reply.sources.length) {
           answer.append(el('span', { className: 'sources', textContent: `Sources: ${reply.sources.join(', ')}` }));
-          log.scrollTop = log.scrollHeight;
         }
+        thumbs(reply.message_id);
       } catch (error) {
         if (error instanceof RequestFailed && error.status === 404) return unavailable();
         bubble.remove();

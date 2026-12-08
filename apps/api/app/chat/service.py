@@ -1,4 +1,4 @@
-"""Chat sessions and answers (REQ-024, REQ-025, REQ-027).
+"""Chat sessions, answers and their ratings (REQ-024, REQ-025, REQ-027, REQ-030).
 
 The model is given at most the deployment's last `max_history_turns` pairs of the session.
 
@@ -69,11 +69,28 @@ async def start_session(session: AsyncSession, embed_key: str) -> SessionOut:
     return SessionOut(session_id=session_id, persona_name=persona_name, opening_message=opening)
 
 
-async def answer(session: AsyncSession, session_id: str, embed_key: str, question: str) -> AnswerOut:
-    deployment_id, persona_name, persona_prompt, pairs = await _deployment(session, embed_key)
+async def _chat(session: AsyncSession, session_id: str, deployment_id: str) -> ChatSessions:
+    """The deployment's own session; 404 otherwise."""
     chat = await session.get(ChatSessions, session_id)
     if chat is None or chat.deployment_id != deployment_id:
         raise HTTPException(status_code=404, detail="not-found")
+    return chat
+
+
+async def rate(session: AsyncSession, session_id: str, message_id: str, embed_key: str, feedback: str) -> None:
+    """Saves the rating of an assistant message of this session; a new value replaces the old one."""
+    deployment_id, _, _, _ = await _deployment(session, embed_key)
+    await _chat(session, session_id, deployment_id)
+    message = await session.get(Messages, message_id)
+    if message is None or message.session_id != session_id or message.role != "assistant":
+        raise HTTPException(status_code=404, detail="not-found")
+    message.feedback = feedback
+    await session.commit()
+
+
+async def answer(session: AsyncSession, session_id: str, embed_key: str, question: str) -> AnswerOut:
+    deployment_id, persona_name, persona_prompt, pairs = await _deployment(session, embed_key)
+    chat = await _chat(session, session_id, deployment_id)
     history = await _history(session, session_id, pairs)
     await session.commit()
 

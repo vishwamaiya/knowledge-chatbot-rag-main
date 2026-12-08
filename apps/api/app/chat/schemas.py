@@ -1,5 +1,7 @@
 """Request and response bodies of the chat API."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.chat.config import MAX_QUESTION_CHARS
@@ -25,6 +27,11 @@ class MessageIn(BaseModel):
         if not value.strip():
             raise ValueError("must not be blank")
         return value.strip()
+
+
+class FeedbackIn(BaseModel):
+    embed_key: str
+    feedback: Literal["up", "down"]
 
 
 class AnswerOut(BaseModel):
