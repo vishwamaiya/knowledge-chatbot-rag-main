@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -38,14 +39,19 @@ def read_object(reply: str) -> dict[str, Any]:
 
 
 async def complete(
-    system: str, user: str, transport: httpx.AsyncBaseTransport | None = None, json_mode: bool = False
+    system: str,
+    user: str,
+    transport: httpx.AsyncBaseTransport | None = None,
+    json_mode: bool = False,
+    history: Sequence[tuple[str, str]] = (),
 ) -> Completion:
-    """Tests replace this function so nothing goes over the network."""
+    """`history` is earlier turns as (role, text), oldest first. Tests replace this function: no network."""
     key = EmbeddingSettings().openai_api_key.strip()
     if not key:
         log.error("OPENAI_API_KEY is not set")
         raise CompletionError("OPENAI_API_KEY is not set")
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    turns = [*history, ("user", user)]
+    messages = [{"role": "system", "content": system}, *({"role": role, "content": text} for role, text in turns)]
     payload: dict[str, Any] = {"model": MODEL, "messages": messages}
     if json_mode:
         payload["response_format"] = {"type": "json_object"}

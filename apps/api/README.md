@@ -48,11 +48,15 @@ Companies embed the widget with `<script src="https://<host>/widget.js" data-emb
 
 `POST /chat/sessions/{session_id}/messages` with `embed_key` and `text` (at most 2,000 characters) returns `answer` and
 `sources` (file names of the documents the model says it used; none when it does not know). Each message reads the deployment's current chunks, so a re-uploaded document is used at once.
-Earlier turns are not sent to the model yet. The question and the matching chunks are sent to OpenAI (`gpt-4o`).
+The question, the matching chunks and the session's last `max_history_turns` question and reply pairs (default 10) are
+sent to OpenAI (`gpt-4o`). After the first message, an extra call first rewrites a follow-up into a standalone question
+to search for. `cost` covers every call. All messages stay stored; a new session starts with no history.
 Errors: 404 unknown key or session, 422 invalid input, 502 OpenAI failed.
 
 `MIN_RELEVANCE_SCORE` is 0.30 (`app/chat/config.py`): below it the bot says it does not know. It is a starting value,
-not yet tuned against real questions.
+not yet tuned against real questions. To tune it, run
+`python -m scripts.tune_relevance` (needs `OPENAI_API_KEY`): it scores sample questions against `scripts/sample_kb`.
+An answer that relies on no document extract is also replaced by the does-not-know reply.
 
 **There is no rate limit yet, and each message costs money: do not expose these routes publicly.**
 

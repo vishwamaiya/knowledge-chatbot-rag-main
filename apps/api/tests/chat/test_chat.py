@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 
 import app.db.schema  # noqa: F401  (registers every table the foreign keys name)
-from app.chat import completion, config, extraction
+from app.chat import completion, config, extraction, retrieval, rewrite
 from app.db.schema.chat_sessions import ChatSessions
 from app.db.schema.companies import Companies
 from app.db.schema.deployments import Deployments
@@ -33,6 +33,17 @@ class Fakes:
         self.extracted = (None, None)  # (name, question) of a first message
         self.extractions = []
         self.fail_extraction = False
+        self.rewritten = None  # the standalone question; None leaves the message as it is
+        self.rewrites = []  # (message, history)
+        self.histories = []  # history of each answer call
+        self.fail_rewrite = False
+        self.vectors = {}  # text -> embedding, for texts that need a particular score
+
+    async def rewrite(self, message, history):
+        if self.fail_rewrite:
+            raise completion.CompletionError("down")
+        self.rewrites.append((message, list(history)))
+        return rewrite.Rewrite(self.rewritten or message, 200, 20)
 
     async def extract(self, message):
         if self.fail_extraction:
@@ -43,15 +54,17 @@ class Fakes:
     async def embed_with_usage(self, texts):
         if self.fail_embedding:
             raise embeddings.EmbeddingError("down")
-        return [embeddings.to_bytes([1.0, 0.0] if "ourses" in t else [0.0, 1.0]) for t in texts], 1000
+        vectors = [self.vectors.get(t, [1.0, 0.0] if "ourses" in t else [0.0, 1.0]) for t in texts]
+        return [embeddings.to_bytes(v) for v in vectors], 1000
 
     async def embed(self, texts):
         return (await self.embed_with_usage(texts))[0]
 
-    async def complete(self, system, user, json_mode=False):
+    async def complete(self, system, user, json_mode=False, history=()):
         if self.fail_completion:
             raise completion.CompletionError("down")
         self.prompts.append((system, user))
+        self.histories.append(list(history))
         reply = self.raw or json.dumps({"answer": self.reply, "used": self.used})
         return completion.Completion(reply, 1000, 100)
 
@@ -63,6 +76,7 @@ def fakes(monkeypatch):
     monkeypatch.setattr(embeddings, "embed_with_usage", fake.embed_with_usage)
     monkeypatch.setattr(completion, "complete", fake.complete)
     monkeypatch.setattr(extraction, "extract", fake.extract)
+    monkeypatch.setattr(rewrite, "rewrite", fake.rewrite)
     return fake
 
 
@@ -145,6 +159,25 @@ async def test_only_this_deployments_chunks_are_retrieved(api, fakes):
     await upload(api, mine, b"Courses start in May.")
     assert (await ask(api, mine, await start(api, mine))).json()["sources"] == ["faq.md"]
     assert "July" not in fakes.prompts[-1][1]
+
+
+@pytest.mark.parametrize("limit", [1, config.TOP_CHUNKS])
+async def test_another_companys_better_match_is_never_retrieved(api, fakes, limit):
+    """Fails if the deployment_id filter is removed from the retrieval query (REQ-029)."""
+    ours, theirs = "Courses and fees are listed here.", "Courses at Company B start in July."
+    fakes.vectors[ours] = [0.8, 0.6]  # relevant, but a weaker match than Company B's [1, 0]
+    a, b = await deployment(api), await deployment(api, sub="uid-2")
+    mine = (await upload(api, a, ours.encode(), "ours.md")).json()["id"]
+    assert (await upload(api, b, theirs.encode(), "theirs.md", sub="uid-2")).status_code == 201
+
+    async with api.database.sessions() as session:
+        question = embeddings.to_bytes([1.0, 0.0])
+        matches = await retrieval.best_chunks(session, a["id"], question, limit)
+    assert [(match.document_id, match.text) for match in matches] == [(mine, ours)]
+
+    r = await ask(api, a, await start(api, a))
+    assert r.json()["sources"] == ["ours.md"]
+    assert ours in fakes.prompts[-1][1] and "Company B" not in fakes.prompts[-1][1]
 
 
 async def test_messages_sources_and_cost_are_logged(api, fakes):
@@ -245,6 +278,7 @@ async def test_the_completion_client_reads_the_answer_and_token_usage(monkeypatc
 
 
 REAL_EXTRACT = extraction.extract
+REAL_REWRITE = rewrite.rewrite
 
 
 async def visitor_names(api):
@@ -338,3 +372,121 @@ async def test_any_origin_may_call_the_chat_routes_and_only_them(monkeypatch, tm
         r = await client.options("/deployments", headers=headers)
         assert "access-control-allow-origin" not in r.headers
     await application.state.db.dispose()
+
+
+async def test_a_follow_up_is_searched_and_answered_with_the_earlier_turns(api, fakes):
+    dep = await deployment(api)
+    await upload(api, dep, b"Courses include sample projects.")
+    session_id = await start(api, dep)
+    await ask(api, dep, session_id)
+    assert fakes.rewrites == [] and fakes.histories == [[]]
+
+    fakes.rewritten = "What are the sample projects of the courses?"
+    r = await ask(api, dep, session_id, "What are the sample projects?")
+    # the message alone matches nothing, so a source shows the rewritten question was searched
+    assert r.json()["sources"] == ["faq.md"]
+    turns = [("user", QUESTION), ("assistant", fakes.reply)]
+    assert fakes.rewrites == [("What are the sample projects?", turns)]
+    assert fakes.histories[-1] == turns
+    assert fakes.prompts[-1][1].endswith("Question: What are the sample projects?")
+    [cost] = [m.cost for m in await rows(api, Messages) if m.id == r.json()["message_id"]]
+    assert cost == pytest.approx((1000 * 0.02 + 1200 * 2.5 + 120 * 10) / 1_000_000)
+
+
+@pytest.mark.parametrize("cap", [None, 2])
+async def test_only_the_last_pairs_of_this_session_are_sent_and_all_stay_stored(api, fakes, cap):
+    dep = await deployment(api)
+    if cap:
+        async with api.database.sessions() as session:
+            (await session.get(Deployments, dep["id"])).max_history_turns = cap
+            await session.commit()
+    await upload(api, dep, b"Courses start in May.")
+    await ask(api, dep, await start(api, dep), "Courses in another session?")
+    session_id = await start(api, dep)
+    pairs = cap or 10
+    asked = [f"Courses question {number}?" for number in range(pairs + 3)]
+    for text in asked:
+        assert (await ask(api, dep, session_id, text)).status_code == 200
+
+    turns = [turn for text in asked[-pairs - 1 : -1] for turn in (("user", text), ("assistant", fakes.reply))]
+    assert fakes.rewrites[-1] == (asked[-1], turns)
+    assert fakes.histories[-1] == turns
+    stored = [m.text for m in await rows(api, Messages) if m.session_id == session_id and m.role == "user"]
+    assert sorted(stored) == sorted(asked)
+    assert len(await rows(api, Messages)) == 2 * (len(asked) + 1)
+
+
+async def test_a_failed_rewrite_gives_502_and_stores_nothing_more(api, fakes):
+    dep = await deployment(api)
+    session_id = await start(api, dep)
+    await ask(api, dep, session_id)
+    fakes.fail_rewrite = True
+    assert (await ask(api, dep, session_id)).status_code == 502
+    assert len(await rows(api, Messages)) == 2
+
+
+async def test_the_rewrite_reads_the_models_json(monkeypatch):
+    replies = iter(['{"question": " Projects of the Python course? "}', '{"question": " "}', "no idea"])
+    sent = []
+
+    async def complete(system, user, json_mode=False):
+        sent.append(json.loads(user))
+        return completion.Completion(next(replies), 7, 3)
+
+    monkeypatch.setattr(completion, "complete", complete)
+    expected = rewrite.Rewrite("Projects of the Python course?", 7, 3)
+    assert await REAL_REWRITE("Projects?", [("user", "Python course?")]) == expected
+    assert sent[0] == {"earlier_turns": [{"role": "user", "text": "Python course?"}], "new_message": "Projects?"}
+    for _ in range(2):
+        with pytest.raises(completion.CompletionError):
+            await REAL_REWRITE("x", [])
+
+
+async def test_the_completion_client_sends_earlier_turns_before_the_new_message(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    body = {"choices": [{"message": {"content": "Hi"}}], "usage": {"prompt_tokens": 5, "completion_tokens": 2}}
+    sent = []
+    record = httpx.MockTransport(lambda request: sent.append(request) or httpx.Response(200, json=body))
+    await completion.complete("s", "u", record, history=[("user", "q"), ("assistant", "a")])
+    assert [(m["role"], m["content"]) for m in json.loads(sent[0].content)["messages"]] == [
+        ("system", "s"),
+        ("user", "q"),
+        ("assistant", "a"),
+        ("user", "u"),
+    ]
+
+
+@pytest.mark.parametrize("used", [[], [9], [True], None, "1"])
+async def test_an_answer_that_rests_on_no_extract_becomes_the_fallback(api, fakes, used):
+    dep = await deployment(api)
+    await upload(api, dep, b"Courses start in May.")
+    fakes.reply, fakes.used = "Paris is the capital of France.", used
+    r = await ask(api, dep, await start(api, dep))
+    assert (r.json()["answer"], r.json()["sources"]) == (config.FALLBACK_ANSWER, [])
+    [reply] = [m for m in await rows(api, Messages) if m.role == "assistant"]
+    assert reply.text == config.FALLBACK_ANSWER
+    assert reply.cost == pytest.approx((1000 * 0.02 + 1000 * 2.5 + 100 * 10) / 1_000_000)
+    assert await rows(api, MessageSources) == []
+
+
+@pytest.mark.parametrize("documents", [True, False])
+async def test_an_unsupported_question_is_logged_and_the_session_goes_on(api, fakes, documents):
+    dep = await deployment(api)
+    if documents:
+        await upload(api, dep, b"Courses start in May.")
+    session_id = await start(api, dep)
+    for text in ("What is the capital of France?", "And of Spain?"):
+        r = await ask(api, dep, session_id, text)
+        assert (r.status_code, r.json()["answer"], r.json()["sources"]) == (200, config.FALLBACK_ANSWER, [])
+    assert fakes.prompts == []  # no answer call, so nothing could come from general knowledge
+    stored = await rows(api, Messages)
+    assert len(stored) == 4
+    assert all(m.cost > 0 for m in stored if m.role == "assistant")
+    assert await rows(api, MessageSources) == []
+
+
+async def test_a_score_equal_to_the_threshold_is_answered(api, fakes, monkeypatch):
+    dep = await deployment(api)
+    await upload(api, dep, b"Courses start in May.")
+    monkeypatch.setattr(config, "MIN_RELEVANCE_SCORE", 1.0)  # the fakes' matching score
+    assert (await ask(api, dep, await start(api, dep))).json()["answer"] == fakes.reply

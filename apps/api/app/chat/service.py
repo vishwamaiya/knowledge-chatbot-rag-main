@@ -1,4 +1,6 @@
-"""Chat sessions and answers (REQ-024, REQ-025). Earlier turns are not sent to the model.
+"""Chat sessions and answers (REQ-024, REQ-025, REQ-027).
+
+The model is given at most the deployment's last `max_history_turns` pairs of the session.
 
 No transaction is open while OpenAI is called, and a message is stored only once it has been answered.
 """
@@ -6,10 +8,10 @@ No transaction is open while OpenAI is called, and a message is stored only once
 import uuid
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.chat import answering, completion, config, extraction, retrieval
+from app.chat import answering, completion, config, extraction, retrieval, rewrite
 from app.chat.schemas import AnswerOut, SessionOut
 from app.db.schema.chat_sessions import ChatSessions
 from app.db.schema.companies import Companies
@@ -19,11 +21,16 @@ from app.db.schema.messages import Messages
 from app.documents import embeddings
 
 
-async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, str]:
-    """(id, persona name, persona prompt) of a live deployment; 404 otherwise."""
+async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, str, int]:
+    """(id, persona name, persona prompt, history cap) of a live deployment; 404 otherwise."""
     row = (
         await session.execute(
-            select(Deployments.id, Deployments.persona_name, Deployments.persona_system_prompt)
+            select(
+                Deployments.id,
+                Deployments.persona_name,
+                Deployments.persona_system_prompt,
+                Deployments.max_history_turns,
+            )
             .join(Companies, Companies.id == Deployments.company_id)
             .where(
                 Deployments.embed_key == embed_key,
@@ -34,7 +41,19 @@ async def _deployment(session: AsyncSession, embed_key: str) -> tuple[str, str, 
     ).first()
     if row is None:
         raise HTTPException(status_code=404, detail="not-found")
-    return row.id, row.persona_name, row.persona_system_prompt
+    return row.id, row.persona_name, row.persona_system_prompt, row.max_history_turns
+
+
+async def _history(session: AsyncSession, session_id: str, pairs: int) -> list[tuple[str, str]]:
+    """The session's newest `pairs` question and reply pairs as (role, text), oldest first."""
+    newest = await session.execute(
+        select(Messages.role, Messages.text)
+        .where(Messages.session_id == session_id)
+        # both messages of a pair are stored in the same second, so insertion order breaks the tie
+        .order_by(Messages.created_at.desc(), literal_column("messages.rowid").desc())
+        .limit(2 * pairs)
+    )
+    return [(row.role, row.text) for row in reversed(newest.all())]
 
 
 def _chat_cost(input_tokens: int, output_tokens: int) -> float:
@@ -42,7 +61,7 @@ def _chat_cost(input_tokens: int, output_tokens: int) -> float:
 
 
 async def start_session(session: AsyncSession, embed_key: str) -> SessionOut:
-    deployment_id, persona_name, _ = await _deployment(session, embed_key)
+    deployment_id, persona_name, _, _ = await _deployment(session, embed_key)
     session_id = str(uuid.uuid4())
     session.add(ChatSessions(id=session_id, deployment_id=deployment_id))
     await session.commit()
@@ -51,16 +70,16 @@ async def start_session(session: AsyncSession, embed_key: str) -> SessionOut:
 
 
 async def answer(session: AsyncSession, session_id: str, embed_key: str, question: str) -> AnswerOut:
-    deployment_id, persona_name, persona_prompt = await _deployment(session, embed_key)
+    deployment_id, persona_name, persona_prompt, pairs = await _deployment(session, embed_key)
     chat = await session.get(ChatSessions, session_id)
     if chat is None or chat.deployment_id != deployment_id:
         raise HTTPException(status_code=404, detail="not-found")
-    first = await session.scalar(select(Messages.id).where(Messages.session_id == session_id).limit(1)) is None
+    history = await _history(session, session_id, pairs)
     await session.commit()
 
     try:
         cost, name, query = 0.0, None, question
-        if first:
+        if not history:
             found = await extraction.extract(question)
             cost = _chat_cost(found.input_tokens, found.output_tokens)
             name = found.name
@@ -68,13 +87,19 @@ async def answer(session: AsyncSession, session_id: str, embed_key: str, questio
             query = found.question or "" if name else question
         text, sources = config.NAME_ONLY_REPLY.format(name=name), {}
         if query:
-            [vector], embedding_tokens = await embeddings.embed_with_usage([query])
+            search = query
+            if history:
+                rewritten = await rewrite.rewrite(question, history)
+                cost += _chat_cost(rewritten.input_tokens, rewritten.output_tokens)
+                search = rewritten.question
+            [vector], embedding_tokens = await embeddings.embed_with_usage([search])
             matches = await retrieval.best_chunks(session, deployment_id, vector, config.TOP_CHUNKS)
             await session.commit()
             cost += embedding_tokens * config.EMBEDDING_PRICE / 1_000_000
             text = config.FALLBACK_ANSWER
             if matches and matches[0].score >= config.MIN_RELEVANCE_SCORE:
-                result = await answering.answer(f"Your name is {persona_name}.\n{persona_prompt}", query, matches)
+                persona = f"Your name is {persona_name}.\n{persona_prompt}"
+                result = await answering.answer(persona, query, matches, history)
                 cost += _chat_cost(result.input_tokens, result.output_tokens)
                 text = result.text
                 sources = {match.document_id: match.filename for match in result.used}
